@@ -78,6 +78,11 @@ async function boardLoad(pos, vel) {
     b.state = r.state; b.prev = b.next = r; b.at = performance.now(); b.span = 1; cores();
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.busy = false; }
 }
+function boardAsk(now) {
+  const b = board; if (!b?.next || b.busy || b.auditing || (S.paused && !S.single)) return;
+  const late = Math.min((now - (b.asked ?? now)) / 1000, 0.5), most = Math.floor((b.state.link === 'Ethernet' ? 16 : 250) / (S.stepMs || 5)); b.asked = now;
+  const want = S.single || Math.max(1, Math.min(most, Math.round(late * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
+}
 async function boardStep(steps) {
   const b = board; b.busy = true;
   try {
@@ -85,6 +90,7 @@ async function boardStep(steps) {
     const now = performance.now(); b.prev = b.next; b.next = r; b.state = r.state; b.at = now; b.span = now - t; b.fresh = true;
     S.steps += steps; S.stepMs = r.state.totalTicks / r.state.kernelCalls / r.state.tickHz * 1e3; b.kernelMs = r.state.kernelTicks / r.state.kernelCalls / r.state.tickHz * 1e3; cores();
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.busy = false; }
+  if (b.span > 16) boardAsk(performance.now());          // slower than the display: do not wait for the next frame
 }
 function boardShow() {                                   // returns true when new positions were uploaded
   const b = board; if (!b?.next || b.next.pos.length !== 4 * gpu.n) return false;
@@ -168,10 +174,7 @@ function loop(now) {
   if (!S.scene) return;
   let steps = 0;
   if (S.backend === 'fpga') {
-    if (board?.next && !board.busy && (S.single || !S.paused)) {
-      const late = (now - (board.asked ?? now)) / 1000; board.asked = now;
-      const want = S.single || Math.max(1, Math.min(Math.floor(250 / (S.stepMs || 5)), Math.round(Math.min(late, 0.5) * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
-    }
+    boardAsk(now);
     if (S.paused && board) board.asked = undefined;
     steps = boardShow() ? 1 : 0;
   } else if (S.single) { steps = S.single; S.single = 0; } else if (!S.paused) {
@@ -195,7 +198,7 @@ function telemetry() {
     ['Frames', `${S.fps.toFixed(0)}/s`], ['Steps', `${S.rate.toFixed(0)}/s`], ['Bodies', gpu.n.toLocaleString('en')], ['Interactions', `${si(work * S.rate)}/s`],
     ['Physics', S.stepMs == null ? un : `${S.stepMs.toFixed(2)} ms/step`], ['Render', S.drawMs == null ? un : `${S.drawMs.toFixed(2)} ms`],
     ['Time', (S.steps * S.scene.dt).toFixed(2)], ['Energy drift', S.drift ? S.drift.energy.toExponential(1) : 'measuring'], ['Momentum drift', S.drift ? S.drift.momentum.toExponential(1) : 'measuring'],
-    ['Compute', LABEL[S.backend]], ['Device', board ? 'VMK180 over JTAG' : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass` : un]];
+    ['Compute', LABEL[S.backend]], ['Device', board ? `VMK180 over ${board.state?.link ?? 'JTAG'}` : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass` : un]];
   if (S.backend !== 'fpga') $('board').hidden = true;
   $('telemetry').replaceChildren(...T.map(([k, v]) => { const s = document.createElement('span'), b = document.createElement('b'); s.textContent = k; b.textContent = v; s.append(b); return s; }));
 }

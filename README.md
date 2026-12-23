@@ -65,7 +65,9 @@ Time for one full force calculation, measured on the board at 250 MHz:
 | 8,192 | 17.23 ms | 4.662 ms | 14.4 G/s | 766.8 ms |
 | 16,384 | 68.02 ms | 17.71 ms | 15.2 G/s | |
 
-At 8,192 bodies, 64 pipelines are about 164 times faster than one A72 core running a NEON loop. A desktop RTX 4080 SUPER is about 5 times faster than the fabric at that size. All forces, orbit, audit, rejection and watchdog checks pass with both images. With 64 pipelines, 27 of 29 [on-board checks](hardware/board/validate.js) pass: the two misses are cycle-model predictions, 5.5% and 2.8% low at 512 and 1,024 bodies. The link is JTAG, so the page receives about three snapshots a second and eases between them.
+At 8,192 bodies, 64 pipelines are about 164 times faster than one A72 core running a NEON loop. A desktop RTX 4080 SUPER is about 5 times faster than the fabric at that size. All 32 [on-board checks](hardware/board/validate.js) pass with 16 pipelines. With 64, 30 pass: the two misses are cycle-model predictions, 5.5% and 2.8% low at 512 and 1,024 bodies.
+
+Over a direct Ethernet cable, one step at 16,384 bodies and its full snapshot take 23 ms, 18 ms of which is the board computing. The app shows about 37 board steps a second at that size and keeps its full 120 a second up to 4,096 bodies. Without the cable it falls back to JTAG, where that size updates less than twice a second.
 
 [Build it and run it on your board](docs/board.md).
 
@@ -105,7 +107,7 @@ All lines are measured. [Method, data and feasibility at each size](docs/perform
 ## Tests
 
 ```sh
-npm test                 # physics: orbits, conservation, edge cases, every scenario
+npm test                 # physics, every scenario, and the Ethernet client with lost packets
 npm run test:browser     # GPU against the reference, the live app, and board mode with a stand-in
 cmake -S . -B build/native && cmake --build build/native && ctest --test-dir build/native    # FPGA kernel in plain C++
 ```
@@ -114,7 +116,7 @@ cmake -S . -B build/native && cmake --build build/native && ctest --test-dir bui
 
 - Developed and tested on one Windows machine with an NVIDIA GPU. Other systems should work but are untested.
 - WebGPU is required, even for the CPU backends, because it draws the scene.
-- The board has been tested on one VMK180 with 16 and 64 pipelines. The JTAG link limits how often the display updates, not how fast the board computes.
+- The board has been tested on one VMK180 with 16 and 64 pipelines. Ethernet has been tested with a direct cable to one PC, in the board's first port only.
 - Loading the board is temporary and never writes flash.
 
 [Architecture](docs/architecture.md) · [Board guide](docs/board.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

@@ -3,54 +3,55 @@
   "board": "VMK180 (XCVM1802)",
   "pe": 16,
   "kernel_mhz": 250,
-  "date": "2026-12-22",
+  "date": "2026-12-23",
+  "link": "Ethernet",
   "kernel": [
    {
     "bodies": 512,
-    "kernel_ms": 0.0954,
-    "cycles": 23838,
+    "kernel_ms": 0.0951,
+    "cycles": 23776,
     "model_cycles": 18604,
-    "step_ms": 0.112,
-    "ginteractions_per_s": 2.75
+    "step_ms": 0.1115,
+    "ginteractions_per_s": 2.76
    },
    {
     "bodies": 1024,
-    "kernel_ms": 0.3202,
-    "cycles": 80053,
+    "kernel_ms": 0.32,
+    "cycles": 79992,
     "model_cycles": 69976,
-    "step_ms": 0.3504,
-    "ginteractions_per_s": 3.27
+    "step_ms": 0.3498,
+    "ginteractions_per_s": 3.28
    },
    {
     "bodies": 2048,
-    "kernel_ms": 1.1633,
-    "cycles": 290821,
+    "kernel_ms": 1.1628,
+    "cycles": 290695,
     "model_cycles": 271024,
-    "step_ms": 1.2234,
+    "step_ms": 1.2228,
     "ginteractions_per_s": 3.61
    },
    {
     "bodies": 4096,
-    "kernel_ms": 4.4222,
-    "cycles": 1105561,
+    "kernel_ms": 4.4214,
+    "cycles": 1105343,
     "model_cycles": 1066336,
-    "step_ms": 4.5404,
+    "step_ms": 4.5395,
     "ginteractions_per_s": 3.79
    },
    {
     "bodies": 8192,
-    "kernel_ms": 17.2336,
-    "cycles": 4308409,
+    "kernel_ms": 17.2316,
+    "cycles": 4307899,
     "model_cycles": 4229824,
-    "step_ms": 17.4673,
+    "step_ms": 17.4662,
     "ginteractions_per_s": 3.89
    },
    {
     "bodies": 16384,
-    "kernel_ms": 68.0209,
-    "cycles": 17005215,
+    "kernel_ms": 68.017,
+    "cycles": 17004260,
     "model_cycles": 16848256,
-    "step_ms": 68.4859,
+    "step_ms": 68.4851,
     "ginteractions_per_s": 3.95
    }
   ],
@@ -61,8 +62,8 @@
     "rms_error": 6.708325876432216e-7,
     "emulated_rms_error": 6.718889033992711e-7,
     "neon_rms_error": 2.962579954714384e-7,
-    "neon_fp32_ms": 12.007,
-    "fp64_ms": 36.23
+    "neon_fp32_ms": 12.018,
+    "fp64_ms": 36.389
    },
    {
     "bodies": 4096,
@@ -70,8 +71,8 @@
     "rms_error": 0.000003195607766515906,
     "emulated_rms_error": 0.0000031957872774067277,
     "neon_rms_error": 8.593209645920777e-7,
-    "neon_fp32_ms": 192.032,
-    "fp64_ms": 582.994
+    "neon_fp32_ms": 192.09,
+    "fp64_ms": 591.097
    },
    {
     "bodies": 8192,
@@ -79,13 +80,13 @@
     "rms_error": 0.000010749366738529824,
     "emulated_rms_error": 0.000010749479620744731,
     "neon_rms_error": 0.000002583673248092033,
-    "neon_fp32_ms": 766.75,
-    "fp64_ms": 2330.221
+    "neon_fp32_ms": 768.663,
+    "fp64_ms": 2363.674
    }
   ],
   "clock_check": {
-   "board_ms": 3097.8,
-   "host_ms": 3118.2
+   "board_ms": 3133.2,
+   "host_ms": 3133.6
   },
   "integration": {
    "bodies": 1024,
@@ -93,28 +94,57 @@
    "energy_drift": 0.00012824891127438676,
    "momentum_drift": 7.03918860125633e-7
   },
-  "r5_diagnostics_ms": 1.801,
+  "r5_diagnostics_ms": 1.866,
+  "ethernet": {
+   "round_trip_ms": 0.201,
+   "steps": [
+    {
+     "bodies": 1024,
+     "step_and_snapshot_ms": 0.831,
+     "board_ms": 0.351
+    },
+    {
+     "bodies": 4096,
+     "step_and_snapshot_ms": 5.903,
+     "board_ms": 4.541
+    },
+    {
+     "bodies": 8192,
+     "step_and_snapshot_ms": 20.06,
+     "board_ms": 17.47
+    },
+    {
+     "bodies": 16384,
+     "step_and_snapshot_ms": 73.431,
+     "board_ms": 68.495
+    }
+   ],
+   "mbps": 1000,
+   "port": 1,
+   "frames": 72504,
+   "errors": 0
+  },
   "watchdog_s": 2,
   "checks": [
    {
     "name": "Cortex-A72 #0 runs",
     "pass": true,
-    "detail": "ID 0x410FD083, heartbeat 6177571 to 6177654"
+    "detail": "ID 0x410FD083, heartbeat 328 to 412"
    },
    {
     "name": "Cortex-A72 #1 runs",
     "pass": true,
-    "detail": "ID 0x410FD083, heartbeat 25374 to 25551"
+    "detail": "ID 0x410FD083, heartbeat 112 to 145"
    },
    {
     "name": "Cortex-R5F #0 runs",
     "pass": true,
-    "detail": "ID 0x411FC153, heartbeat 696 to 701"
+    "detail": "ID 0x411FC153, heartbeat 19 to 24"
    },
    {
     "name": "Cortex-R5F #1 runs",
     "pass": true,
-    "detail": "ID 0x411FC153, heartbeat 4649 to 4681"
+    "detail": "ID 0x411FC153, heartbeat 126 to 158"
    },
    {
     "name": "FPGA forces, coincident_64",
@@ -154,52 +184,52 @@
    {
     "name": "kernel timing, 512 bodies",
     "pass": true,
-    "detail": "0.0954 ms, 23838 cycles (ideal 18604, with memory 23504), step 0.112 ms, 2.75 G interactions/s"
+    "detail": "0.0951 ms, 23776 cycles (ideal 18604, with memory 23504), step 0.1115 ms, 2.76 G interactions/s"
    },
    {
     "name": "kernel timing, 1024 bodies",
     "pass": true,
-    "detail": "0.3202 ms, 80053 cycles (ideal 69976, with memory 79776), step 0.3504 ms, 3.27 G interactions/s"
+    "detail": "0.32 ms, 79992 cycles (ideal 69976, with memory 79776), step 0.3498 ms, 3.28 G interactions/s"
    },
    {
     "name": "kernel timing, 2048 bodies",
     "pass": true,
-    "detail": "1.1633 ms, 290821 cycles (ideal 271024, with memory 290623), step 1.2234 ms, 3.61 G interactions/s"
+    "detail": "1.1628 ms, 290695 cycles (ideal 271024, with memory 290623), step 1.2228 ms, 3.61 G interactions/s"
    },
    {
     "name": "kernel timing, 4096 bodies",
     "pass": true,
-    "detail": "4.4222 ms, 1105561 cycles (ideal 1066336, with memory 1105535), step 4.5404 ms, 3.79 G interactions/s"
+    "detail": "4.4214 ms, 1105343 cycles (ideal 1066336, with memory 1105535), step 4.5395 ms, 3.79 G interactions/s"
    },
    {
     "name": "kernel timing, 8192 bodies",
     "pass": true,
-    "detail": "17.2336 ms, 4308409 cycles (ideal 4229824, with memory 4308221), step 17.4673 ms, 3.89 G interactions/s"
+    "detail": "17.2316 ms, 4307899 cycles (ideal 4229824, with memory 4308221), step 17.4662 ms, 3.89 G interactions/s"
    },
    {
     "name": "kernel timing, 16384 bodies",
     "pass": true,
-    "detail": "68.0209 ms, 17005215 cycles (ideal 16848256, with memory 17005051), step 68.4859 ms, 3.95 G interactions/s"
+    "detail": "68.017 ms, 17004260 cycles (ideal 16848256, with memory 17005051), step 68.4851 ms, 3.95 G interactions/s"
    },
    {
     "name": "A72 #1 FP64 audit, 1024 bodies",
     "pass": true,
-    "detail": "max 2.26e-6, RMS 6.71e-7 (FP32 emulation predicts 6.72e-7); NEON FP32 12.0 ms with RMS 2.96e-7, FP64 36.2 ms"
+    "detail": "max 2.26e-6, RMS 6.71e-7 (FP32 emulation predicts 6.72e-7); NEON FP32 12.0 ms with RMS 2.96e-7, FP64 36.4 ms"
    },
    {
     "name": "A72 #1 FP64 audit, 4096 bodies",
     "pass": true,
-    "detail": "max 4.74e-5, RMS 3.20e-6 (FP32 emulation predicts 3.20e-6); NEON FP32 192.0 ms with RMS 8.59e-7, FP64 583.0 ms"
+    "detail": "max 4.74e-5, RMS 3.20e-6 (FP32 emulation predicts 3.20e-6); NEON FP32 192.1 ms with RMS 8.59e-7, FP64 591.1 ms"
    },
    {
     "name": "A72 #1 FP64 audit, 8192 bodies",
     "pass": true,
-    "detail": "max 1.06e-4, RMS 1.07e-5 (FP32 emulation predicts 1.07e-5); NEON FP32 766.8 ms with RMS 2.58e-6, FP64 2330.2 ms"
+    "detail": "max 1.06e-4, RMS 1.07e-5 (FP32 emulation predicts 1.07e-5); NEON FP32 768.7 ms with RMS 2.58e-6, FP64 2363.7 ms"
    },
    {
     "name": "board clock against host clock",
     "pass": true,
-    "detail": "3097.8 ms on the board, 3118.2 ms on the host"
+    "detail": "3133.2 ms on the board, 3133.6 ms on the host"
    },
    {
     "name": "A72 #0 orbits against host FP64, 100 steps",
@@ -214,7 +244,22 @@
    {
     "name": "R5F #1 diagnostics against host",
     "pass": true,
-    "detail": "largest difference 0.00e+0, 1.801 ms at a nominal 600 MHz"
+    "detail": "largest difference 0.00e+0, 1.866 ms at a nominal 600 MHz"
+   },
+   {
+    "name": "Ethernet link",
+    "pass": true,
+    "detail": "round trip 0.201 ms; step with full snapshot 0.831 ms at 1024, 5.903 ms at 4096, 20.06 ms at 8192, 73.431 ms at 16384; 72504 frames, 0 errors"
+   },
+   {
+    "name": "a tenth of packets lost",
+    "pass": true,
+    "detail": "78 requests repeated, 60 steps taken, results bit-identical"
+   },
+   {
+    "name": "malformed packets are ignored",
+    "pass": true,
+    "detail": "out-of-range, misaligned, truncated and random packets changed nothing"
    },
    {
     "name": "non-finite input is refused",
@@ -247,55 +292,56 @@
   "board": "VMK180 (XCVM1802)",
   "pe": 64,
   "kernel_mhz": 250,
-  "date": "2026-12-22",
+  "date": "2026-12-23",
+  "link": "Ethernet",
   "kernel": [
    {
     "bodies": 512,
-    "kernel_ms": 0.0468,
-    "cycles": 11692,
+    "kernel_ms": 0.0473,
+    "cycles": 11821,
     "model_cycles": 6187,
-    "step_ms": 0.0634,
-    "ginteractions_per_s": 5.61
+    "step_ms": 0.064,
+    "ginteractions_per_s": 5.54
    },
    {
     "bodies": 1024,
-    "kernel_ms": 0.1249,
-    "cycles": 31228,
+    "kernel_ms": 0.1256,
+    "cycles": 31407,
     "model_cycles": 20566,
-    "step_ms": 0.1551,
-    "ginteractions_per_s": 8.39
+    "step_ms": 0.1558,
+    "ginteractions_per_s": 8.35
    },
    {
     "bodies": 2048,
-    "kernel_ms": 0.3796,
-    "cycles": 94899,
+    "kernel_ms": 0.3801,
+    "cycles": 95034,
     "model_cycles": 73900,
-    "step_ms": 0.4397,
-    "ginteractions_per_s": 11.05
+    "step_ms": 0.4405,
+    "ginteractions_per_s": 11.03
    },
    {
     "bodies": 4096,
-    "kernel_ms": 1.282,
-    "cycles": 320497,
+    "kernel_ms": 1.2817,
+    "cycles": 320431,
     "model_cycles": 278872,
-    "step_ms": 1.4001,
+    "step_ms": 1.3997,
     "ginteractions_per_s": 13.09
    },
    {
     "bodies": 8192,
-    "kernel_ms": 4.6616,
-    "cycles": 1165401,
+    "kernel_ms": 4.6633,
+    "cycles": 1165817,
     "model_cycles": 1082032,
-    "step_ms": 4.8952,
-    "ginteractions_per_s": 14.4
+    "step_ms": 4.8979,
+    "ginteractions_per_s": 14.39
    },
    {
     "bodies": 16384,
-    "kernel_ms": 17.711,
-    "cycles": 4427742,
+    "kernel_ms": 17.7136,
+    "cycles": 4428406,
     "model_cycles": 4261216,
-    "step_ms": 18.1761,
-    "ginteractions_per_s": 15.16
+    "step_ms": 18.1805,
+    "ginteractions_per_s": 15.15
    }
   ],
   "audit": [
@@ -305,8 +351,8 @@
     "rms_error": 6.708325876432216e-7,
     "emulated_rms_error": 6.718889033992711e-7,
     "neon_rms_error": 2.962579954714384e-7,
-    "neon_fp32_ms": 12.007,
-    "fp64_ms": 36.373
+    "neon_fp32_ms": 12.021,
+    "fp64_ms": 36.404
    },
    {
     "bodies": 4096,
@@ -314,8 +360,8 @@
     "rms_error": 0.000003195607766515906,
     "emulated_rms_error": 0.0000031957872774067277,
     "neon_rms_error": 8.593209645920777e-7,
-    "neon_fp32_ms": 192.039,
-    "fp64_ms": 583.052
+    "neon_fp32_ms": 192.166,
+    "fp64_ms": 591.092
    },
    {
     "bodies": 8192,
@@ -323,13 +369,13 @@
     "rms_error": 0.000010749366738529824,
     "emulated_rms_error": 0.000010749479620744731,
     "neon_rms_error": 0.000002583673248092033,
-    "neon_fp32_ms": 766.753,
-    "fp64_ms": 2330.114
+    "neon_fp32_ms": 768.577,
+    "fp64_ms": 2363.852
    }
   ],
   "clock_check": {
-   "board_ms": 3097.7,
-   "host_ms": 3116.9
+   "board_ms": 3133.3,
+   "host_ms": 3133.6
   },
   "integration": {
    "bodies": 1024,
@@ -337,28 +383,57 @@
    "energy_drift": 0.00012824891127438676,
    "momentum_drift": 7.03918860125633e-7
   },
-  "r5_diagnostics_ms": 1.799,
+  "r5_diagnostics_ms": 1.903,
+  "ethernet": {
+   "round_trip_ms": 0.085,
+   "steps": [
+    {
+     "bodies": 1024,
+     "step_and_snapshot_ms": 0.559,
+     "board_ms": 0.156
+    },
+    {
+     "bodies": 4096,
+     "step_and_snapshot_ms": 2.702,
+     "board_ms": 1.402
+    },
+    {
+     "bodies": 8192,
+     "step_and_snapshot_ms": 7.429,
+     "board_ms": 4.897
+    },
+    {
+     "bodies": 16384,
+     "step_and_snapshot_ms": 23.043,
+     "board_ms": 18.181
+    }
+   ],
+   "mbps": 1000,
+   "port": 1,
+   "frames": 154340,
+   "errors": 0
+  },
   "watchdog_s": 2,
   "checks": [
    {
     "name": "Cortex-A72 #0 runs",
     "pass": true,
-    "detail": "ID 0x410FD083, heartbeat 183 to 267"
+    "detail": "ID 0x410FD083, heartbeat 6218 to 6294"
    },
    {
     "name": "Cortex-A72 #1 runs",
     "pass": true,
-    "detail": "ID 0x410FD083, heartbeat 362 to 541"
+    "detail": "ID 0x410FD083, heartbeat 1536 to 1554"
    },
    {
     "name": "Cortex-R5F #0 runs",
     "pass": true,
-    "detail": "ID 0x411FC153, heartbeat 10 to 15"
+    "detail": "ID 0x411FC153, heartbeat 405 to 409"
    },
    {
     "name": "Cortex-R5F #1 runs",
     "pass": true,
-    "detail": "ID 0x411FC153, heartbeat 72 to 104"
+    "detail": "ID 0x411FC153, heartbeat 2427 to 2457"
    },
    {
     "name": "FPGA forces, coincident_64",
@@ -398,32 +473,32 @@
    {
     "name": "kernel timing, 512 bodies",
     "pass": false,
-    "detail": "0.0468 ms, 11692 cycles (ideal 6187, with memory 11087), step 0.0634 ms, 5.61 G interactions/s"
+    "detail": "0.0473 ms, 11821 cycles (ideal 6187, with memory 11087), step 0.064 ms, 5.54 G interactions/s"
    },
    {
     "name": "kernel timing, 1024 bodies",
     "pass": false,
-    "detail": "0.1249 ms, 31228 cycles (ideal 20566, with memory 30366), step 0.1551 ms, 8.39 G interactions/s"
+    "detail": "0.1256 ms, 31407 cycles (ideal 20566, with memory 30366), step 0.1558 ms, 8.35 G interactions/s"
    },
    {
     "name": "kernel timing, 2048 bodies",
     "pass": true,
-    "detail": "0.3796 ms, 94899 cycles (ideal 73900, with memory 93499), step 0.4397 ms, 11.05 G interactions/s"
+    "detail": "0.3801 ms, 95034 cycles (ideal 73900, with memory 93499), step 0.4405 ms, 11.03 G interactions/s"
    },
    {
     "name": "kernel timing, 4096 bodies",
     "pass": true,
-    "detail": "1.282 ms, 320497 cycles (ideal 278872, with memory 318071), step 1.4001 ms, 13.09 G interactions/s"
+    "detail": "1.2817 ms, 320431 cycles (ideal 278872, with memory 318071), step 1.3997 ms, 13.09 G interactions/s"
    },
    {
     "name": "kernel timing, 8192 bodies",
     "pass": true,
-    "detail": "4.6616 ms, 1165401 cycles (ideal 1082032, with memory 1160429), step 4.8952 ms, 14.4 G interactions/s"
+    "detail": "4.6633 ms, 1165817 cycles (ideal 1082032, with memory 1160429), step 4.8979 ms, 14.39 G interactions/s"
    },
    {
     "name": "kernel timing, 16384 bodies",
     "pass": true,
-    "detail": "17.711 ms, 4427742 cycles (ideal 4261216, with memory 4418011), step 18.1761 ms, 15.16 G interactions/s"
+    "detail": "17.7136 ms, 4428406 cycles (ideal 4261216, with memory 4418011), step 18.1805 ms, 15.15 G interactions/s"
    },
    {
     "name": "A72 #1 FP64 audit, 1024 bodies",
@@ -433,17 +508,17 @@
    {
     "name": "A72 #1 FP64 audit, 4096 bodies",
     "pass": true,
-    "detail": "max 4.74e-5, RMS 3.20e-6 (FP32 emulation predicts 3.20e-6); NEON FP32 192.0 ms with RMS 8.59e-7, FP64 583.1 ms"
+    "detail": "max 4.74e-5, RMS 3.20e-6 (FP32 emulation predicts 3.20e-6); NEON FP32 192.2 ms with RMS 8.59e-7, FP64 591.1 ms"
    },
    {
     "name": "A72 #1 FP64 audit, 8192 bodies",
     "pass": true,
-    "detail": "max 1.06e-4, RMS 1.07e-5 (FP32 emulation predicts 1.07e-5); NEON FP32 766.8 ms with RMS 2.58e-6, FP64 2330.1 ms"
+    "detail": "max 1.06e-4, RMS 1.07e-5 (FP32 emulation predicts 1.07e-5); NEON FP32 768.6 ms with RMS 2.58e-6, FP64 2363.9 ms"
    },
    {
     "name": "board clock against host clock",
     "pass": true,
-    "detail": "3097.7 ms on the board, 3116.9 ms on the host"
+    "detail": "3133.3 ms on the board, 3133.6 ms on the host"
    },
    {
     "name": "A72 #0 orbits against host FP64, 100 steps",
@@ -458,7 +533,22 @@
    {
     "name": "R5F #1 diagnostics against host",
     "pass": true,
-    "detail": "largest difference 0.00e+0, 1.799 ms at a nominal 600 MHz"
+    "detail": "largest difference 0.00e+0, 1.903 ms at a nominal 600 MHz"
+   },
+   {
+    "name": "Ethernet link",
+    "pass": true,
+    "detail": "round trip 0.085 ms; step with full snapshot 0.559 ms at 1024, 2.702 ms at 4096, 7.429 ms at 8192, 23.043 ms at 16384; 154340 frames, 0 errors"
+   },
+   {
+    "name": "a tenth of packets lost",
+    "pass": true,
+    "detail": "68 requests repeated, 60 steps taken, results bit-identical"
+   },
+   {
+    "name": "malformed packets are ignored",
+    "pass": true,
+    "detail": "out-of-range, misaligned, truncated and random packets changed nothing"
    },
    {
     "name": "non-finite input is refused",

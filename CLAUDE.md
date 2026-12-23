@@ -8,7 +8,7 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 - `npm test` runs physics tests; `npm run test:browser` runs WebGPU and UI tests in installed Chrome or Edge
 - `npm run bench`, `npm run gallery` regenerate measurements and images
 - CMake and CTest build the kernel natively. On Windows without a compiler, use the g++, CMake and Ninja bundled under `<AMD>\2026.2\tps`
-- `hardware/board/board.ps1` builds and loads the VMK180 image; `node hardware/board/validate.js 16` tests the loaded board; `npm run board` serves the app with the board attached
+- `hardware/board/board.ps1` builds and loads the VMK180 image; `node hardware/board/validate.js 16` tests the loaded board (add `ethernet` or `jtag` to force a link); `npm run board` serves the app with the board attached
 - `hardware/scripts/hls.ps1` runs HLS. `hardware/scripts/collect.py` copies report numbers into `hardware/results.json`
 
 ## Rules
@@ -24,10 +24,10 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 
 - `GpuGravity.read()` is asynchronous. Bodies can be added while it runs, so capture counts before awaiting. `epoch` in `app/main.js` discards stale readings.
 - Sum forces in blocks in FP32. A single running total drifts visibly beside a dominant attractor.
-- Shared memory offsets are written twice: `hardware/board/sw/shared.h` and `scripts/board.js`. Change both.
+- Shared memory offsets are written twice: `hardware/board/sw/shared.h` and `scripts/board.js`. Change both. The same goes for the Ethernet packets in `sw/net.h` and `scripts/ethernet.js`.
 - Consume benchmark results on the bare-metal cores. The compiler once deleted the NEON timing loop because nothing read its output.
 - `COSMOS_LANES` must be at least the FP32 accumulate latency, because the dependence pragma promises it.
 
 ## State
 
-See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The next milestone is an Ethernet link.
+See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The next milestone is computing while a snapshot is being sent.

@@ -1,6 +1,6 @@
 # Architecture
 
-COSMOS has two halves that share one definition of the physics: a browser application that simulates and renders on the desktop, and a force kernel for the programmable logic of the AMD Versal VMK180. They connect over JTAG: the app can hand a scenario to the board and display what comes back. The board side is described in [Running on the VMK180](board.md).
+COSMOS has two halves that share one definition of the physics: a browser application that simulates and renders on the desktop, and a force kernel for the programmable logic of the AMD Versal VMK180. They connect over Ethernet, or JTAG without the cable: the app can hand a scenario to the board and display what comes back. The board side is described in [Running on the VMK180](board.md).
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,8 @@ flowchart LR
 | [`hardware/hls`](../hardware/hls) | Synthesizable kernel and its generated table |
 | [`hardware/testbench`](../hardware/testbench) | Testbench, golden vectors, precision study |
 | [`hardware/board`](../hardware/board) | VMK180 design, programs for the four Arm cores, loader and on-board tests |
-| [`scripts/board.js`](../scripts/board.js) | JTAG host link used by the app and the tests |
+| [`scripts/board.js`](../scripts/board.js) | Host link used by the app and the tests: JTAG, and the choice of link |
+| [`scripts/ethernet.js`](../scripts/ethernet.js) | The same interface over Ethernet, with repeats for lost packets |
 | [`hardware/scripts`](../hardware/scripts) | HLS and implementation flow, report collection |
 | [`benchmarks`](../benchmarks) | Measurements, cycle model, chart |
 

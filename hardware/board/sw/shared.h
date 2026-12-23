@@ -39,6 +39,8 @@ typedef volatile struct {
     uint32_t diag_done, diag_cycles; double kinetic, momentum[3], angular[3], com[3], mass;
     uint32_t pad4[4];
     core_t core[CORES];                         // 0x150
+    // 0x1D0: written by A72 #1
+    uint32_t net_mbps, net_port, net_rx, net_tx, net_errors, pad5[3];   // port: 0 none, else 1 or 2
 } shared_t;
 
 #ifdef __cplusplus
@@ -52,4 +54,5 @@ SA(offsetof(shared_t, audit_req) == 0xC0, "layout");
 SA(offsetof(shared_t, trip) == 0xD0, "layout");
 SA(offsetof(shared_t, diag_done) == 0xE0, "layout");
 SA(offsetof(shared_t, core) == 0x150, "layout");
+SA(offsetof(shared_t, net_mbps) == 0x1D0 && sizeof(shared_t) == 0x1F0, "layout");
 #define S ((shared_t *)(uintptr_t)SHARED_BASE)

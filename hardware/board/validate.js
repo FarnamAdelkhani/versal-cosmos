@@ -1,5 +1,5 @@
 // Exercise every processor and the FPGA kernel on a real VMK180, then write hardware/board/results.json.
-// Load the board first: .\hardware\board\board.ps1 load -PE <n>. Usage: node hardware/board/validate.js <n>
+// Load the board first: .\hardware\board\board.ps1 load -PE <n>. Usage: node hardware/board/validate.js <n> [ethernet|jtag]
 // SPDX-License-Identifier: Apache-2.0
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Board, CMD, STATUS } from '../../scripts/board.js';
@@ -34,7 +34,7 @@ const worst = (pos, a, ref, eps2, G) => {                // per-body error relat
 };
 const zeros = n => new Float32Array(4 * n);
 
-const b = await Board.open();
+const b = await Board.open(process.argv[3]); out.link = b.link; console.log(`Connected over ${b.link}`);
 try {
   const s0 = await b.state(); await new Promise(r => setTimeout(r, 1200)); const s1 = await b.state();
   s1.cores.forEach((c, k) => check(`${c.name} runs`, c.alive && c.beat !== s0.cores[k].beat && !c.fault, `ID ${c.id}, heartbeat ${s0.cores[k].beat} to ${c.beat}`));
@@ -81,6 +81,28 @@ try {
   const rel = Math.max(Math.abs(T.kinetic / d1.kinetic - 1), Math.abs(T.mass / d1.mass - 1), ...T.momentum.map((c, i) => Math.abs(c - d1.momentum[i]) / d1.momentumScale));
   out.r5_diagnostics_ms = +(T.cycles / 6e5).toFixed(3);
   check('R5F #1 diagnostics against host', rel < 1e-9, `largest difference ${rel.toExponential(2)}, ${out.r5_diagnostics_ms} ms at a nominal 600 MHz`);
+
+  if (b.link === 'Ethernet') {
+    const median = async (k, f) => { const t = []; for (let i = 0; i < k; i++) { const a = performance.now(); await f(); t.push(performance.now() - a); } return +t.sort((x, y) => x - y)[k >> 1].toFixed(3); };
+    out.ethernet = { round_trip_ms: await median(300, () => b.state()), steps: [] };
+    for (const n of [1024, 4096, 8192, 16384]) {
+      await b.load(createScenario('collision', n, 1)); let last; const ms = await median(100, async () => { last = await b.step(1, 1e-4); });
+      out.ethernet.steps.push({ bodies: n, step_and_snapshot_ms: ms, board_ms: +(last.totalTicks / last.tickHz * 1e3).toFixed(3) });
+    }
+    const net = (await b.state()).network; out.ethernet.mbps = net.mbps; out.ethernet.port = net.port; out.ethernet.frames = net.sent + net.received; out.ethernet.errors = net.errors;
+    check('Ethernet link', net.mbps === 1000 && !net.errors, `round trip ${out.ethernet.round_trip_ms} ms; step with full snapshot ${out.ethernet.steps.map(r => `${r.step_and_snapshot_ms} ms at ${r.bodies}`).join(', ')}; ${out.ethernet.frames} frames, ${net.errors} errors`);
+
+    const sc = createScenario('collision', 2048, 5), run = async () => { await b.load(sc); let s; for (let i = 0; i < 20; i++) s = await b.step(3, sc.dt); return { s, p: await b.positions(), v: await b.velocities() }; };
+    const clean = await run(), before = b.resent; b.drop = () => Math.random() < 0.1; const lossy = await run(); b.drop = null;
+    const same = (x, y) => Buffer.from(x.buffer).equals(Buffer.from(y.buffer));
+    check('a tenth of packets lost', same(clean.p, lossy.p) && same(clean.v, lossy.v) && lossy.s.totalSteps === 60, `${b.resent - before} requests repeated, ${lossy.s.totalSteps} steps taken, results bit-identical`);
+
+    const at = (await b.state()).seq, raw = (op, addr, body = Buffer.alloc(0)) => { const h = Buffer.alloc(16); [0x544e5343, op, 1, addr].forEach((v, k) => h.writeUInt32LE(v >>> 0, 4 * k)); return Buffer.concat([h, body]); }, size = n => { const x = Buffer.alloc(4); x.writeUInt32LE(n >>> 0); return x; };
+    for (const m of [Buffer.alloc(0), Buffer.alloc(15), Buffer.alloc(1472, 255), raw(2, 0x40000000, Buffer.alloc(64)), raw(2, 0x4103fffc, Buffer.alloc(8)), raw(2, 0x41000002, Buffer.alloc(4)), raw(2, 0xa7000000, Buffer.alloc(4)), raw(3, 0x41000000, size(-4)), raw(3, 0x41000000, size(0)), raw(3, 0x100000, size(64)), raw(4, 0, Buffer.alloc(27)), raw(99, 0)]) b.sock.send(m);
+    for (let i = 0; i < 2000; i++) b.sock.send(Buffer.from(Array.from({ length: i % 90 }, () => Math.random() * 256)));
+    const s2 = await b.state();
+    check('malformed packets are ignored', s2.seq === at && s2.cores.every(c => c.alive && !c.fault) && same(await b.read(0x41000000, 16 * 2048).then(x => new Float32Array(x)), clean.p), 'out-of-range, misaligned, truncated and random packets changed nothing');
+  }
 
   const good = createScenario('collision', 256, 4), nan = good.pos.slice(); nan[5] = NaN;
   check('non-finite input is refused', (await b.load({ ...good, pos: nan })).status === 1, STATUS[1]);

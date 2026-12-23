@@ -1,8 +1,9 @@
-// Cortex-A72 core 1: independent auditor. Recomputes the kernel's forces in FP64 and times
+// Cortex-A72 core 1: Ethernet link and independent auditor. Recomputes the kernel's forces in FP64 and times
 // a NEON FP32 version of the same loop for comparison. SPDX-License-Identifier: Apache-2.0
 #include <arm_neon.h>
 #include <string.h>
 #include "a72.h"
+#include "net.h"
 
 static vec4 pos[NMAX] __attribute__((aligned(64))), acc[NMAX] __attribute__((aligned(64))), out[NMAX] __attribute__((aligned(64)));
 static float px[NMAX] __attribute__((aligned(64))), py[NMAX] __attribute__((aligned(64))), pz[NMAX] __attribute__((aligned(64))), pm[NMAX] __attribute__((aligned(64)));
@@ -26,7 +27,7 @@ static void reference(uint32_t n, double eps2, double g, double *worst, double *
         sum += e2;
         const double nx = out[i].x - ax, ny = out[i].y - ay, nz = out[i].z - az;
         if (m2 > 0) nsum += (nx * nx + ny * ny + nz * nz) / m2;
-        if ((i & 63) == 0) beat();
+        if ((i & 63) == 0) { beat(); net_poll(); }
     }
     *worst = __builtin_sqrt(w); *rms = __builtin_sqrt(sum / n); *neon_rms = __builtin_sqrt(nsum / n); *potential = pot;
 }
@@ -46,15 +47,17 @@ static void neon_forces(uint32_t n, float eps2, float g) {        // four source
             ax = vfmaq_f32(ax, dx, s); ay = vfmaq_f32(ay, dy, s); az = vfmaq_f32(az, dz, s);
         }
         out[i].x = g * vaddvq_f32(ax); out[i].y = g * vaddvq_f32(ay); out[i].z = g * vaddvq_f32(az);
-        if ((i & 255) == 0) beat();
+        if ((i & 255) == 0) { beat(); net_poll(); }
     }
 }
 
 int main(void) {
     while (S->core[CORE_A72_0].alive != MAGIC) {}
+    net_init();
     uint32_t seen = 0;
     for (uint32_t idle = 0;; ++idle) {
         if ((idle & 0x3FFFF) == 0) beat();
+        net_poll();
         const uint32_t r = S->audit_req;
         if (r == seen) continue;
         seen = r;

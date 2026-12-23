@@ -16,7 +16,7 @@ async function api(req, res, url) {
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (req.headers.origin && req.headers.origin !== `http://${host}`)) return send(403, '{}');
   if (!board) return url.pathname === '/board/state' ? send(200, 'null') : send(404, '{}');
   try {
-    if (board.closed) { const { Board } = await import('./board.js'); board = await Board.open(); }
+    if (board.closed) { const { Board } = await import('./board.js'), { params } = board; board = await Board.open(); board.params = params; }
     const q = k => { const v = Number(url.searchParams.get(k)); if (!Number.isFinite(v)) throw new Error(`bad ${k}`); return v; };
     if (url.pathname === '/board/state' && req.method === 'GET') return send(200, JSON.stringify(await board.state()));
     if (req.method !== 'POST') return send(405, '{}');
@@ -54,7 +54,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.argv.includes('--board')) {
     const { Board } = await import('./board.js'); board = await Board.open();
     const c = (await board.state()).cores; if (!c.every(x => x.alive)) { await board.close(); throw new Error('COSMOS is not running on the board. Load it first: hardware/board/board.ps1 load'); }
-    console.log(`VMK180 connected: ${c.map(x => x.name).join(', ')}`);
+    console.log(`VMK180 connected over ${board.link}: ${c.map(x => x.name).join(', ')}`);
   }
   const s = await serve(Number(process.argv.slice(2).find(a => +a)) || 8180);
   console.log(`COSMOS is running at http://localhost:${s.address().port}/`);
