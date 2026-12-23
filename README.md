@@ -86,24 +86,16 @@ This chip has no AI Engines, so all the arithmetic runs in ordinary FPGA fabric.
 There is no operating system and no vendor library. Each core boots its own small bare-metal program, and they cooperate through one 496-byte block of shared memory.
 
 ```mermaid
-flowchart LR
-  subgraph PC
-    UI["Browser app<br>draws the stars"] <--> SRV["Local server<br>scripts/serve.js"]
-  end
+flowchart TB
+  UI["Browser app: draws the stars"] <--> SRV["Local server on the PC: scripts/serve.js"]
+  SRV <-- "Ethernet, UDP at 1 Gb/s" --> A1
   subgraph V["VMK180"]
-    A1["Cortex-A72 #1<br>Ethernet driver, FP64 audit"]
-    S[("Shared block<br>DDR4, uncached")]
-    A0["Cortex-A72 #0<br>commands, orbit integration"]
-    K["FPGA fabric<br>64 gravity pipelines"]
-    R0["Cortex-R5F #0<br>watchdog, LEDs"]
-    R1["Cortex-R5F #1<br>energy, momentum"]
-    A1 <--> S
-    S <--> A0
-    A0 -- "start, wait" --> K
-    S <--> R0
-    S <--> R1
+    A1["Cortex-A72 #1<br>Ethernet driver, FP64 audit"] <--> S[("Shared block in DDR4")]
+    S <--> R0["Cortex-R5F #0<br>watchdog, LEDs"]
+    S <--> A0["Cortex-A72 #0<br>commands, orbit integration"]
+    S <--> R1["Cortex-R5F #1<br>energy, momentum"]
+    A0 -- "start, wait" --> K["FPGA fabric<br>64 gravity pipelines"]
   end
-  SRV <-- "UDP, 1 Gb/s" --> A1
 ```
 
 One step of 16,384 stars goes like this:
@@ -123,11 +115,11 @@ The complete 64-pipeline design, including AMD's base design:
 | Resource | Used | Of the chip | |
 |---|---:|---:|---|
 | Arm cores | 4 of 4 | 100% | `████████████████████` |
-| DSP58 | 960 | 49% | `██████████░░░░░░░░░░` |
-| Block RAM | 104 | 11% | `██░░░░░░░░░░░░░░░░░░` |
-| Registers | 139,630 | 8% | `██░░░░░░░░░░░░░░░░░░` |
-| LUTs | 37,917 | 4% | `█░░░░░░░░░░░░░░░░░░░` |
-| UltraRAM | 8 | 2% | `░░░░░░░░░░░░░░░░░░░░` |
+| DSP58 | 960 | 49% | `██████████` |
+| Block RAM | 104 | 11% | `██` |
+| Registers | 139,630 | 8% | `██` |
+| LUTs | 37,917 | 4% | `█` |
+| UltraRAM | 8 | 2% | `▍` |
 
 *Vivado figures after placement.* DSP blocks are the limit: each pipeline needs 15. **A 256-pipeline version is in progress.** It needs only 7 DSPs per pipeline and is designed to use 92% of them. It passes simulation but has not run on the board yet.
 
