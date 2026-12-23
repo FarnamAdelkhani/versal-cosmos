@@ -128,9 +128,10 @@ if (ready.length < Object.keys(clips).length) { console.log(`Recorded ${ready.le
 const lossless = ready.map(k => () => ffmpeg('-i', `${k}.webm`, '-vf', 'fps=30,scale=1920:1080,fade=in:0:7,reverse,fade=in:0:7,reverse,format=yuv420p', '-an', '-c:v', 'ffv1', `${k}.mkv`));
 await Promise.all([1, 2, 3, 4].map(async () => { while (lossless.length) await lossless.shift()(); }));
 writeFileSync(dir + 'list.txt', ready.map(k => `file '${k}.mkv'`).join('\n'));
+const BLACK = "lutyuv=y='if(lt(val,26),16+max(0,val-20)*1.6,val)':u='if(lt(abs(val-128),3),128,val)':v='if(lt(abs(val-128),3),128,val)'";   // clean blacks compress without blocks
 const film = ['-f', 'concat', '-i', 'list.txt'];
 await Promise.all([                                      // GitHub plays an animated image in a README, but not a video file
   ffmpeg(...film, '-c:v', process.env.ENCODER ?? 'libx264', '-b:v', '2600k', '-maxrate', '6M', '-bufsize', '8M', '-movflags', '+faststart', root + 'assets/tour.mp4'),
-  ffmpeg(...film, '-vf', 'fps=10,scale=800:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-loop', '0', '-quality', '45', '-compression_level', '4', root + 'assets/tour.webp'),
+  ffmpeg(...film, '-vf', `fps=10,scale=800:-2:flags=lanczos,${BLACK},format=yuv420p`, '-c:v', 'libwebp_anim', '-loop', '0', '-quality', '60', '-compression_level', '4', root + 'assets/tour.webp'),
 ]);
 console.log('assets/tour.mp4 and assets/tour.webp');
