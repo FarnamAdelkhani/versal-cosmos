@@ -63,7 +63,78 @@ There is no gas, dark matter or relativity, and each body stands for many stars.
 
 ![The app driven by a VMK180, listing what the fabric and each processor are doing](assets/screenshots/board.jpg)
 
-Every star above was moved by the board. The fabric computes gravity, one Cortex-A72 integrates the orbits, the other checks the forces in double precision, one Cortex-R5F runs a watchdog, and the other tracks energy and momentum.
+Every star above was moved by the board. The FPGA fabric computes gravity, and all four Arm cores have a job of their own.
+
+### The board
+
+The [VMK180](https://www.amd.com/en/products/adaptive-socs-and-fpgas/evaluation-boards/vmk180.html) is AMD's evaluation kit for the Versal Prime series. Its chip, the XCVM1802, puts Arm processors, FPGA fabric and memory controllers on one die and joins them with a hardened network on chip (NoC).
+
+| On the board | What it offers | What COSMOS does with it |
+|---|---|---|
+| Application processors | 2 × Cortex-A72 at 1.4 GHz | One integrates the orbits. The other runs Ethernet and audits the forces. |
+| Real-time processors | 2 × Cortex-R5F at 600 MHz | One runs a watchdog and the LEDs. The other tracks kinetic energy and momentum. |
+| FPGA fabric | 1,968 DSP58, 899,840 LUTs, 967 block RAMs, 463 UltraRAMs | Gravity, at 250 MHz |
+| Network on chip | Links processors, fabric and memory | Carries bodies to the kernel and forces back |
+| DDR4 | 8 GB | Bodies, snapshots and the block the cores share |
+| Ethernet | 3 ports | One direct cable to the PC |
+| LPDDR4, PCIe Gen4 x8, QSFP28, SFP28, FMC+, HDMI | 8 GB of LPDDR4 and plenty of fast I/O | Not used yet |
+
+This chip has no AI Engines, so all the arithmetic runs in ordinary FPGA fabric.
+
+### The software running on it
+
+There is no operating system and no vendor library. Each core boots its own small bare-metal program, and they cooperate through one 496-byte block of shared memory.
+
+```mermaid
+flowchart TB
+  UI["Browser app: draws the stars"] <--> SRV["Local server on the PC: scripts/serve.js"]
+  SRV <-- "Ethernet, UDP at 1 Gb/s" --> A1
+  subgraph V["VMK180"]
+    A1["Cortex-A72 #1<br>Ethernet driver, FP64 audit"] <--> S[("Shared block in DDR4")]
+    S <--> R0["Cortex-R5F #0<br>watchdog, LEDs"]
+    S <--> A0["Cortex-A72 #0<br>commands, orbit integration"]
+    S <--> R1["Cortex-R5F #1<br>energy, momentum"]
+    A0 -- "start, wait" --> K["FPGA fabric<br>64 gravity pipelines"]
+  end
+```
+
+One step of 16,384 stars goes like this:
+
+1. **The PC asks for a step.** Cortex-A72 #1 receives the packet and posts the command in the shared block.
+2. **Cortex-A72 #0 moves every star** half a kick and one drift, then starts the FPGA.
+3. **The fabric computes gravity.** It copies all the bodies into on-chip UltraRAM once, then works out all 268 million pairs in 17.7 ms.
+4. **Cortex-A72 #0 finishes the kick** and publishes the new positions and velocities.
+5. **Cortex-A72 #1 streams the snapshot to the PC.** The network controller reads the 512 KB straight from DDR4, so no processor copies it.
+
+Meanwhile, Cortex-R5F #0 times the FPGA and stops any run that lasts over two seconds. After each command, Cortex-R5F #1 recomputes kinetic energy and momentum in double precision. The PC has the full snapshot 23 ms after asking.
+
+### How much of the chip it uses
+
+The complete 64-pipeline design, including AMD's base design:
+
+| Resource | Used | Of the chip | |
+|---|---:|---:|---|
+| Arm cores | 4 of 4 | 100% | `████████████████████` |
+| DSP58 | 960 | 49% | `██████████` |
+| Block RAM | 104 | 11% | `██` |
+| Registers | 139,630 | 8% | `██` |
+| LUTs | 37,917 | 4% | `█` |
+| UltraRAM | 8 | 2% | `▍` |
+
+*Vivado figures after placement.* DSP blocks are the limit: each pipeline needs 15. **A 256-pipeline version is in progress.** It needs only 7 DSPs per pipeline and is designed to use 92% of them. It passes simulation but has not run on the board yet.
+
+### Fun facts
+
+- **64 star pairs every 4 nanoseconds.** In that time, light travels about 1.2 meters.
+- **About 318 billion floating-point operations per second** at 16,384 bodies, counting 21 for each pair.
+- **A 250 MHz circuit beats a 1.4 GHz processor by 164 times.** That is the fabric against one Cortex-A72 running a vector loop at 8,192 bodies.
+- **Everything the four cores run fits in 180 KB.** Each Cortex-R5F program is under 6 KB.
+- **Memory is barely needed.** Each body is read once and written once per pass. At 60 passes a second, that is only 31 MB/s for 16,384 bodies.
+- **Lost packets change nothing.** With a tenth of all packets dropped on purpose, the results are identical to the last bit.
+- **The board checks itself.** On request, a Cortex-A72 recomputes the FPGA's forces in double precision and reports the error.
+- **It is safe to try.** The image loads over JTAG and never touches flash, so a power cycle brings back whatever was there before.
+
+### Measured speed
 
 Time for one full force calculation, measured on the board at 250 MHz:
 
@@ -79,7 +150,7 @@ At 8,192 bodies, 64 pipelines are about 164 times faster than one A72 core runni
 
 Over a direct Ethernet cable, one step at 16,384 bodies and its full snapshot take 23 ms, 18 ms of which is the board computing. The app shows about 37 board steps a second at that size and keeps its full 120 a second up to 4,096 bodies. Without the cable it falls back to JTAG, where that size updates less than twice a second.
 
-[Build it and run it on your board](docs/board.md).
+**[Build it and run it on your board](docs/board.md)**, or read [how the kernel works](docs/fpga.md).
 
 ## The FPGA kernel
 
