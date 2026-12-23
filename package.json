@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.js",
+    "board": "node scripts/serve.js --board",
     "test": "node --test tests/physics.test.js",
-    "test:browser": "node tests/gpu.browser.js",
+    "test:browser": "node tests/gpu.browser.js && node tests/board.browser.js",
     "bench": "node benchmarks/run.js && python benchmarks/chart.py",
     "gallery": "node scripts/gallery.js"
   },

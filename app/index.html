@@ -24,7 +24,7 @@
     <label>Bodies<select id="count"></select></label>
     <label>Compute<select id="backend">
       <option value="webgpu">GPU, exact</option><option value="tree">CPU, Barnes-Hut (approx.)</option><option value="direct">CPU, exact reference</option>
-      <option disabled>VMK180 (no host link yet)</option></select></label>
+      <option value="fpga" disabled>VMK180 FPGA (not connected)</option></select></label>
     <label>Color<select id="color"><option value="0">Stellar</option><option value="1">Speed</option><option value="2">Density</option><option value="3">Mass</option><option value="4">Origin</option><option value="5">Line of sight</option></select></label>
     <label>Camera<select id="camera"><option value="cinematic">Cinematic</option><option value="free">Free</option></select></label>
     <label>Speed<input type="range" id="speed" min="0.1" max="4" step="0.1" value="1"><output></output></label>
@@ -38,6 +38,7 @@
     </div>
     <div class="row buttons"><button type="button" id="shot">Save image</button><button type="button" id="full">Fullscreen</button><button type="button" id="help">Keys</button></div>
   </form>
+  <section id="board" aria-label="VMK180 processors" hidden><div id="cores"></div><button type="button" id="audit">Audit forces</button></section>
   <footer id="telemetry" aria-label="Telemetry"></footer>
 </div>
 <dialog id="keys">
