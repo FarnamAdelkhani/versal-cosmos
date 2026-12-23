@@ -9,7 +9,8 @@
     "test": "node --test tests/physics.test.js tests/ethernet.test.js",
     "test:browser": "node tests/gpu.browser.js && node tests/board.browser.js",
     "bench": "node benchmarks/run.js && python benchmarks/chart.py",
-    "gallery": "node scripts/gallery.js"
+    "gallery": "node scripts/gallery.js",
+    "video": "node scripts/video.js"
   },
   "license": "Apache-2.0",
   "engines": {

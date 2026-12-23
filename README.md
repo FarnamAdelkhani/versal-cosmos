@@ -13,6 +13,12 @@ COSMOS is a real-time gravitational N-body simulator. On a desktop RTX 4080 SUPE
 
 It also runs on real hardware. On an AMD VMK180, a 64-pipeline gravity kernel in the FPGA fabric computes the forces while all four Arm cores integrate, audit and supervise, and the same app shows the result. The board is optional.
 
+## See everything it does
+
+[![A 94-second tour of COSMOS: seven scenarios, color modes, camera, live controls, sandbox, compute options and the VMK180](assets/tour.webp)](assets/tour.mp4)
+
+The 94-second tour covers the scenarios, color modes, camera, live controls, sandbox, physics readouts, GPU and CPU modes, and the VMK180. It is recorded live from the running app with `npm run video`, with a real board in the last part. [Full-quality video, 1080p, 30 MB](assets/tour.mp4).
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22 or later and a browser with WebGPU, such as current Chrome or Edge. There is nothing to install or build.
@@ -24,8 +30,6 @@ npm start
 ```
 
 Open http://localhost:8180. The app picks a body count to suit your GPU. Drag to orbit, scroll to zoom, press `1` to `7` for scenarios and `H` to hide the interface.
-
-![A collision from first approach to tidal tails](assets/collision.gif)
 
 ## Scenarios
 

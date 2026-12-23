@@ -6,7 +6,7 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 
 - `npm start` serves the app at http://localhost:8180
 - `npm test` runs physics tests; `npm run test:browser` runs WebGPU and UI tests in installed Chrome or Edge
-- `npm run bench`, `npm run gallery` regenerate measurements and images
+- `npm run bench`, `npm run gallery` regenerate measurements and images; `npm run video` records the README tour (needs ffmpeg and an idle board)
 - CMake and CTest build the kernel natively. On Windows without a compiler, use the g++, CMake and Ninja bundled under `<AMD>\2026.2\tps`
 - `hardware/board/board.ps1` builds and loads the VMK180 image; `node hardware/board/validate.js 16` tests the loaded board (add `ethernet` or `jtag` to force a link); `npm run board` serves the app with the board attached
 - `hardware/scripts/hls.ps1` runs HLS. `hardware/scripts/collect.py` copies report numbers into `hardware/results.json`
