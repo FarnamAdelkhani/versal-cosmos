@@ -1,13 +1,17 @@
 n,design,rms_relative_error,max_relative_error
-1024,table + FP32 accumulate (built),6.79e-07,1.95e-06
-1024,sqrt/div + FP32 accumulate,6.79e-07,1.95e-06
-1024,table + 256-term FP32 blocks,3.02e-07,9.25e-07
-1024,table + FP64 accumulate,6.11e-08,2.14e-07
-4096,table + FP32 accumulate (built),1.46e-06,1.07e-05
-4096,sqrt/div + FP32 accumulate,1.45e-06,1.07e-05
-4096,table + 256-term FP32 blocks,2.89e-07,1.24e-06
-4096,table + FP64 accumulate,5.91e-08,2.30e-07
-16384,table + FP32 accumulate (built),2.67e-06,8.64e-06
-16384,sqrt/div + FP32 accumulate,2.67e-06,8.71e-06
-16384,table + 256-term FP32 blocks,3.21e-07,1.43e-06
-16384,table + FP64 accumulate,5.75e-08,2.38e-07
+1024,table + one FP32 total,6.76e-07,1.98e-06
+1024,sqrt/div + one FP32 total,6.76e-07,1.95e-06
+1024,table + 256-term FP32 blocks (built),2.99e-07,8.98e-07
+1024,table + FP64 total,6.53e-08,2.70e-07
+4096,table + one FP32 total,1.45e-06,1.07e-05
+4096,sqrt/div + one FP32 total,1.46e-06,1.07e-05
+4096,table + 256-term FP32 blocks (built),2.87e-07,1.18e-06
+4096,table + FP64 total,5.62e-08,2.18e-07
+16384,table + one FP32 total,2.66e-06,8.71e-06
+16384,sqrt/div + one FP32 total,2.67e-06,8.71e-06
+16384,table + 256-term FP32 blocks (built),3.23e-07,1.44e-06
+16384,table + FP64 total,5.26e-08,2.27e-07
+65536,table + one FP32 total,9.46e-06,1.68e-04
+65536,sqrt/div + one FP32 total,9.46e-06,1.68e-04
+65536,table + 256-term FP32 blocks (built),4.16e-07,1.29e-06
+65536,table + FP64 total,5.44e-08,2.44e-07

@@ -7,7 +7,7 @@
 #include <vector>
 int main() {
     std::printf("n,design,rms_relative_error,max_relative_error\n");
-    for (int n : {1024, 4096, 16384}) {
+    for (int n : {1024, 4096, 16384, 65536}) {
         std::mt19937 gen(11); std::normal_distribution<float> N(0, 1);
         std::vector<body_t> b(n);
         for (body_t &v : b) { v.x = N(gen) * 5; v.y = N(gen); v.z = N(gen) * 5; v.m = 1.0f / n; }
@@ -19,7 +19,7 @@ int main() {
             long double ref[3] = {}; float plain[3] = {}, block[3] = {}, total[3] = {}, exact[3] = {}; double wide[3] = {};
             for (int j = 0; j < n; ++j) {
                 const float d[3] = {b[j].x - b[i].x, b[j].y - b[i].y, b[j].z - b[i].z};
-                const float r2 = (d[0] * d[0] + d[1] * d[1]) + (d[2] * d[2] + eps2), s = b[j].m * cosmos_inv_r3(r2);
+                const float r2 = ((eps2 + d[0] * d[0]) + d[1] * d[1]) + d[2] * d[2], s = b[j].m * cosmos_inv_r3(r2);
                 const float se = b[j].m * (1.0f / (r2 * std::sqrt(r2)));
                 const long double D[3] = {(long double)b[j].x - b[i].x, (long double)b[j].y - b[i].y, (long double)b[j].z - b[i].z};
                 const long double R = D[0] * D[0] + D[1] * D[1] + D[2] * D[2] + eps2, S = b[j].m / (R * std::sqrt(R));
@@ -33,7 +33,7 @@ int main() {
                 const double q = double(std::sqrt(e) / mag); sum[v] += q * q; worst[v] = std::max(worst[v], q);
             }
         }
-        const char *name[] = {"table + FP32 accumulate (built)", "sqrt/div + FP32 accumulate", "table + 256-term FP32 blocks", "table + FP64 accumulate"};
+        const char *name[] = {"table + one FP32 total", "sqrt/div + one FP32 total", "table + 256-term FP32 blocks (built)", "table + FP64 total"};
         for (int v = 0; v < 4; ++v) std::printf("%d,%s,%.2e,%.2e\n", n, name[v], std::sqrt(sum[v] / targets), worst[v]);
     }
 }

@@ -61,6 +61,7 @@ proc build {out ip ref jobs kernels mhz} {
     if {$board eq ""} {error "VMK180 board files are not installed"}
     set part [one [get_parts [get_property PART_NAME $board]] part]
     if {![string match -nocase xcvm1802-* $part]} {error "Unexpected part $part"}
+    set_param general.maxThreads 8
     file mkdir $out
     cd $out
     create_project p p -part $part

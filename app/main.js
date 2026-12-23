@@ -70,12 +70,12 @@ async function boardCall(path, body) {
   return { state: JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, k))), pos: f.slice(0, h), vel: f.slice(h) };
 }
 async function boardLoad(pos, vel) {
-  const s = S.scene, b = board = { busy: true, n: gpu.n, G: s.G, eps: s.eps, prev: null, next: null };
+  const s = S.scene, b = board = { busy: true, n: gpu.n, G: s.G, eps: s.eps, next: null };
   try {
     if (!pos) { const r = await gpu.read(); pos = r.pos; vel = r.vel; if (board !== b) return; b.n = pos.length / 4; }
     const both = new Float32Array(2 * pos.length); both.set(pos); both.set(vel, pos.length);
     const r = await boardCall(`load?G=${s.G}&eps=${s.eps}`, both); if (board !== b) return;
-    b.state = r.state; b.prev = b.next = r; b.at = performance.now(); b.span = 1; cores();
+    b.state = r.state; b.next = r; b.film = [r]; b.head = r.state.totalSteps; b.at = performance.now(); cores();
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.busy = false; }
 }
 function boardAsk(now) {
@@ -88,26 +88,31 @@ async function boardStep(steps) {
   try {
     const t = performance.now(), r = await boardCall(`step?steps=${steps}&dt=${S.scene.dt}`); if (board !== b) return;
     const now = performance.now(), gap = now - Math.max(t, b.at); S.steps += steps; if (r.state.totalSteps < b.state.totalSteps) return;   // overtaken by a later snapshot
-    b.prev = b.next; b.next = r; b.state = r.state; b.at = now; b.span = gap; b.fresh = true;
+    b.gap = b.gap ? 0.85 * b.gap + 0.15 * gap : gap; b.rate = b.rate ? 0.85 * b.rate + 0.15 * steps / gap : steps / gap;
+    b.next = r; b.state = r.state; b.at = now; b.film.push(r);
     S.stepMs = r.state.totalTicks / r.state.kernelCalls / r.state.tickHz * 1e3; b.kernelMs = r.state.kernelTicks / r.state.kernelCalls / r.state.tickHz * 1e3; cores();
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.flying--; }
   // Slower than the display: do not wait for the next frame, and let the board compute while it sends.
-  b.deep = b.state.link === 'Ethernet' && b.span > 12;
-  if (board === b && b.deep) while (b.flying < 2 && !b.busy && !b.auditing && !S.paused) boardAsk(performance.now());
+  b.deep = b.state.link === 'Ethernet' && b.state.image?.pipelines > 0 && b.gap > 12;   // older images keep only one snapshot
+  if (board === b && (b.deep || b.gap > 16)) while (b.flying < (b.deep ? 2 : 1) && !b.busy && !b.auditing && !S.paused) boardAsk(performance.now());
 }
-function boardShow() {                                   // returns true when new positions were uploaded
+// Plays the snapshots like film: a clock that runs at the average step rate, about one snapshot behind the board,
+// so uneven arrivals do not show. Returns true when new positions were uploaded.
+function boardShow() {
   const b = board; if (!b?.next || b.next.pos.length !== 4 * gpu.n) return false;
-  const u = Math.min(1, (performance.now() - b.at) / b.span), p = b.prev.pos, q = b.next.pos;
-  if (u >= 1 && b.shown === b.next) return false;
-  if (u >= 1) { b.shown = b.next; gpu.upload(q, b.next.vel); return true; }
-  const o = b.blend?.length === q.length ? b.blend : b.blend = new Float32Array(q.length);
+  const now = performance.now(), dt = Math.min(100, now - (b.frame ?? now)), newest = b.next.state.totalSteps, film = b.film; b.frame = now;
+  if (b.shown === b.next) return false;
+  if (b.rate) { const lag = (newest - b.head) / (b.rate * b.gap); b.head += dt * b.rate * (1 + Math.max(-0.5, Math.min(1, 0.25 * (lag - 1)))); }
+  while (film.length > 2 && film[1].state.totalSteps <= b.head) film.shift();
+  if (film.length < 2 || b.head >= newest) { b.shown = b.next; b.head = newest; film.splice(0, film.length - 1); gpu.upload(b.next.pos, b.next.vel); return true; }
+  const p = film[0].pos, q = film[1].pos, o = b.blend ??= new Float32Array(q.length), s0 = film[0].state.totalSteps, u = Math.max(0, (b.head - s0) / (film[1].state.totalSteps - s0));
   for (let i = 0; i < o.length; i++) o[i] = p[i] + (q[i] - p[i]) * u;
-  gpu.upload(o, b.next.vel); return true;
+  gpu.upload(o, film[1].vel); return true;
 }
 function cores() {
   const s = board?.state, sci = x => x.toExponential(1); $('board').hidden = !s; if (!s) return;
   const T = s.telemetry, A = s.audit, rows = [
-    [`FPGA, ${s.image?.pipelines ?? '?'} pipelines`, board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
+    [s.image?.pipelines ? `FPGA, ${s.image.pipelines} pipelines` : 'FPGA fabric', board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
     ['Cortex-A72 #0', `orbit integration, step ${s.totalSteps.toLocaleString('en')}`],
     ['Cortex-A72 #1', board.auditing ? 'FP64 audit running' : board.audit ? `FP64 audit, RMS error ${sci(A.rms)}, NEON ${(A.neonTicks / s.tickHz * 1e3).toFixed(1)} ms` : 'FP64 audit on request'],
     ['Cortex-R5F #0', `watchdog, ${s.watchdog.trips} ${s.watchdog.trips === 1 ? 'trip' : 'trips'}, longest run ${(s.watchdog.longestCycles / 6e5).toFixed(2)} ms`],
