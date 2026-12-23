@@ -170,9 +170,9 @@ function loop(now) {
   if (S.backend === 'fpga') {
     if (board?.next && !board.busy && (S.single || !S.paused)) {
       const late = (now - (board.asked ?? now)) / 1000; board.asked = now;
-      const want = S.single || Math.max(1, Math.min(1000, Math.round(Math.min(late, 0.5) * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
+      const want = S.single || Math.max(1, Math.min(Math.floor(250 / (S.stepMs || 5)), Math.round(Math.min(late, 0.5) * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
     }
-    if (S.paused && !S.single) { if (board) board.asked = undefined; }
+    if (S.paused && board) board.asked = undefined;
     steps = boardShow() ? 1 : 0;
   } else if (S.single) { steps = S.single; S.single = 0; } else if (!S.paused) {
     S.owed += dt * STEP_RATE * S.speed;
