@@ -9,8 +9,8 @@ jobs:
   physics:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm test
@@ -19,10 +19,11 @@ jobs:
   kernel:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         sanitize: ["OFF", "ON"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cmake -S . -B build/native -DCOSMOS_SANITIZE=${{ matrix.sanitize }}
       - run: cmake --build build/native -j
       - run: ctest --test-dir build/native --output-on-failure

@@ -17,8 +17,8 @@ static void check(bool ok, const std::string &what) {
     if (!ok) ++failures;
 }
 
-struct error_t { double max, rms; };
-static error_t compare(const std::vector<body_t> &b, const std::vector<accel_t> &a, const double *ref, double eps2, double g) {
+struct force_error { double max, rms; };
+static force_error compare(const std::vector<body_t> &b, const std::vector<accel_t> &a, const double *ref, double eps2, double g) {
     const int n = int(b.size());
     double worst = 0, sum = 0;
     for (int i = 0; i < n; ++i) {
@@ -34,7 +34,7 @@ static error_t compare(const std::vector<body_t> &b, const std::vector<accel_t> 
         if (!(e <= worst)) worst = e;                   // also propagates NaN
         sum += e * e;
     }
-    error_t r = {worst, std::sqrt(sum / n)};
+    force_error r = {worst, std::sqrt(sum / n)};
     return r;
 }
 
@@ -53,7 +53,7 @@ static void golden(const std::string &dir, const char *name) {
     in.resize(1024); out.resize(1024);                  // co-simulation copies the full port depth
     const int rc = cosmos_force(in.data(), out.data(), n, float(eps2), float(g));
     in.resize(n); out.resize(n);
-    const error_t e = compare(in, out, ref.data(), eps2, g);
+    const force_error e = compare(in, out, ref.data(), eps2, g);
     char msg[160]; std::snprintf(msg, sizeof msg, "golden %-15s n=%-4d max=%.2e rms=%.2e", name, n, e.max, e.rms);
     check(parsed && rc == COSMOS_OK && e.max < kTolerance, msg);
 }
@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
             cosmos_force(b.data(), again.data(), n, 0.01f, 1.0f);
             bool same = true;
             for (int i = 0; i < n; ++i) same = same && a[i].x == again[i].x && a[i].y == again[i].y && a[i].z == again[i].z && a[i].w == 0;
-            const error_t e = compare(b, a, nullptr, double(0.01f), 1);
+            const force_error e = compare(b, a, nullptr, double(0.01f), 1);
             std::snprintf(msg, sizeof msg, "random n=%-5d max=%.2e rms=%.2e, repeatable, in bounds", n, e.max, e.rms);
             check(rc == COSMOS_OK && guard && same && e.max < kTolerance, msg);
         }
