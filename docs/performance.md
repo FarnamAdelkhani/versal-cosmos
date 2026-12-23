@@ -29,15 +29,15 @@ In the live app at 1920 × 1080, 32,768 bodies ran at 60 frames and 120 physics 
 
 ## Measured on the VMK180
 
-Sixteen pipelines at 250 MHz, bodies in DDR4. [Method and other results](board.md#measured-results).
+Kernel time at 250 MHz, bodies in DDR4. [Method and other results](board.md#measured-results).
 
-| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+| Bodies | 16 pipelines | 64 pipelines | Interactions, 64 pipelines | One A72 core, NEON FP32 |
 |---:|---:|---:|---:|---:|
-| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
-| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
-| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
-| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
-| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+| 1,024 | 0.320 ms | 0.125 ms | 8.4 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 0.380 ms | 11.1 G/s | |
+| 4,096 | 4.422 ms | 1.282 ms | 13.1 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 4.662 ms | 14.4 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 17.71 ms | 15.2 G/s | |
 
 ## FPGA projection
 
@@ -45,7 +45,7 @@ One pipeline completes one interaction per clock, so a full evaluation takes abo
 
 $$C = 3N + \lceil N / 8P \rceil\,(8P + 8N + 43)$$
 
-RTL co-simulation with 131 bodies runs 4% slower than the model at 4 pipelines and 11% slower at 64. On the board, every size from 512 to 16,384 bodies takes about 9.6 extra clocks per body, which the model leaves out. That is 1% at 16,384 bodies with 16 pipelines but would be 4% with 64. The cause has not been traced; memory transfer is the likely one.
+RTL co-simulation with 131 bodies runs 4% slower than the model at 4 pipelines and 11% slower at 64. On the board, every size from 512 to 16,384 bodies takes about 10 extra clocks per body, which the model leaves out. At 16,384 bodies that is 1% with 16 pipelines and 4% with 64. The cause has not been traced; memory transfer is the likely one.
 
 Projected updates per second at 250 MHz from the ideal model, one evaluation per update:
 
@@ -59,7 +59,7 @@ Projected updates per second at 250 MHz from the ideal model, one evaluation per
 
 - **1,024 and 4,096 bodies:** easy. Sixteen pipelines are enough for both, as measured.
 - **8,192:** 32 pipelines, with margin. Sixteen just miss, at 58 per second measured.
-- **16,384:** 64 pipelines reach 59 per second at 250 MHz, just short. They need about 256 MHz, or about 265 MHz with the measured extra clocks.
+- **16,384:** 64 pipelines measured 56 per second, just short of the ideal 59. They need about 265 MHz.
 - **32,768:** out of reach. It needs 64 billion interactions per second, about four times what 64 pipelines provide, and a larger body cache. A tree or multipole method is the sensible route.
 
 Each interaction takes 21 floating-point operations as built, so 64 pipelines at 250 MHz would perform 16 billion interactions or 336 billion operations per second.

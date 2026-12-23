@@ -29,7 +29,7 @@ for n in (1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072):
 s.append(f'<text x="{(L + W - R) / 2}" y="{H - 14}" fill="#9c9c9c" font-size="12.5" text-anchor="middle">Bodies (log scale on both axes)</text>')
 s.append(f'<path d="M{L} {py(60):.1f}H{W - R}" stroke="#9c9c9c"/><text x="{W - R + 12}" y="{py(60) + 4:.1f}" fill="#9c9c9c" font-size="12.5">60 per second</text>')
 series = [("GPU, exact", "#338ced", get("webgpu-exact-fp32"), "", (12, 14)),
-          (f"VMK180, {best['pe']} pipelines", "#e76624", measured, "", (12, 5)),
+          (f"VMK180, {best['pe']} pipelines", "#e76624", measured, "", (12, 22)),
           *([("VMK180, 64 pipelines (projected)", "#e76624", [(n, 1 / (1 / rate(n, 64, 250) + 9.57 * n / 250e6)) for n in (1024, 2048, 4096, 8192, 16384)], "7 5", (12, 22))] if projected else []),
           ("CPU, Barnes-Hut (approximate)", "#00a888", get("cpu-barnes-hut-0.6"), "", (12, 5)),
           ("CPU, exact", "#d28e05", get("cpu-exact-fp64"), "", (-14, 18))]

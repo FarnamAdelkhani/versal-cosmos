@@ -2,7 +2,7 @@
 
 The kernel computes softened gravitational acceleration for up to 16,384 bodies. It targets the XCVM1802 on the VMK180, which has no AI Engines, so all arithmetic runs in DSP58 blocks and logic.
 
-**Status:** the 16-pipeline kernel runs on a VMK180 at 250 MHz and passes every on-board check. See [Running on the VMK180](board.md). It is synthesized at 4 to 64 pipelines, co-simulated at 4 and 64, and routed on its own at 16 and 64.
+**Status:** the 16- and 64-pipeline kernels run on a VMK180 at 250 MHz and pass every functional check. See [Running on the VMK180](board.md). It is synthesized at 4 to 64 pipelines, co-simulated at 4 and 64, and routed on its own at 16 and 64.
 
 ## Data flow
 

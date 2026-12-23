@@ -11,7 +11,7 @@
 
 COSMOS is a real-time gravitational N-body simulator. On a desktop RTX 4080 SUPER it runs 32,768 bodies at 60 frames and 120 physics steps per second, computing all 1.07 billion pairs at every step. The tidal tails above are not animated or scripted. They come out of the gravity.
 
-It also runs on real hardware. On an AMD VMK180, a 16-pipeline gravity kernel in the FPGA fabric computes the forces while all four Arm cores integrate, audit and supervise, and the same app shows the result. The board is optional.
+It also runs on real hardware. On an AMD VMK180, a 64-pipeline gravity kernel in the FPGA fabric computes the forces while all four Arm cores integrate, audit and supervise, and the same app shows the result. The board is optional.
 
 ## Run it
 
@@ -55,17 +55,17 @@ There is no gas, dark matter or relativity, and each body stands for many stars.
 
 Every star above was moved by the board. The fabric computes gravity, one Cortex-A72 integrates the orbits, the other checks the forces in double precision, one Cortex-R5F runs a watchdog, and the other tracks energy and momentum.
 
-Measured on the board with 16 pipelines at 250 MHz:
+Time for one full force calculation, measured on the board at 250 MHz:
 
-| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+| Bodies | 16 pipelines | 64 pipelines | Interactions, 64 pipelines | One A72 core, NEON FP32 |
 |---:|---:|---:|---:|---:|
-| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
-| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
-| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
-| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
-| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+| 1,024 | 0.320 ms | 0.125 ms | 8.4 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 0.380 ms | 11.1 G/s | |
+| 4,096 | 4.422 ms | 1.282 ms | 13.1 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 4.662 ms | 14.4 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 17.71 ms | 15.2 G/s | |
 
-The fabric is about 44 times faster than one A72 core running a NEON loop at 8,192 bodies. A desktop RTX 4080 SUPER is about 18 times faster than the fabric at that size. All 29 [on-board checks](hardware/board/validate.js) pass, covering forces, orbits, energy, input rejection and the watchdog. The link is JTAG, so the page receives about three snapshots a second and eases between them.
+At 8,192 bodies, 64 pipelines are about 164 times faster than one A72 core running a NEON loop. A desktop RTX 4080 SUPER is about 5 times faster than the fabric at that size. All forces, orbit, audit, rejection and watchdog checks pass with both images. With 64 pipelines, 27 of 29 [on-board checks](hardware/board/validate.js) pass: the two misses are cycle-model predictions, 5.5% and 2.8% low at 512 and 1,024 bodies. The link is JTAG, so the page receives about three snapshots a second and eases between them.
 
 [Build it and run it on your board](docs/board.md).
 
@@ -92,15 +92,15 @@ The kernel runs many pipelines side by side, 4 to 64 in the builds below, each f
 | 16 | 250 MHz, met | 0.399 ns | 0.003 ns | 240 | 9,610 | 34,133 | 60 | 8 |
 | 64 | 250 MHz, met | 0.318 ns | 0.011 ns | 960 | 31,150 | 130,005 | 204 | 8 |
 
-*Vivado results after routing, for the kernel alone (out of context). The complete 16-pipeline board design also meets 250 MHz, with 0.282 ns setup and 0.010 ns hold slack.*
+*Vivado results after routing, for the kernel alone (out of context). Both complete board designs also meet 250 MHz: setup slack is 0.282 ns with 16 pipelines and 0.367 ns with 64.*
 
-Sixty-four pipelines have not run on a board yet. The cycle model, corrected with the board measurements, projects 215 updates per second at 8,192 bodies and 57 at 16,384. [Kernel design and build guide](docs/fpga.md).
+With 64 pipelines the board computes forces 215 times per second at 8,192 bodies and 56 at 16,384. [Kernel design and build guide](docs/fpga.md).
 
 ## Performance
 
-![Force evaluations per second against body count for GPU, CPU and projected FPGA](assets/performance.svg)
+![Force evaluations per second against body count for GPU, CPU and VMK180](assets/performance.svg)
 
-Solid lines are measured. The dashed line is a projection. [Method, data and feasibility at each size](docs/performance.md).
+All lines are measured. [Method, data and feasibility at each size](docs/performance.md).
 
 ## Tests
 
@@ -114,7 +114,7 @@ cmake -S . -B build/native && cmake --build build/native && ctest --test-dir bui
 
 - Developed and tested on one Windows machine with an NVIDIA GPU. Other systems should work but are untested.
 - WebGPU is required, even for the CPU backends, because it draws the scene.
-- The board has been tested on one VMK180 with 16 pipelines. The JTAG link limits how often the display updates, not how fast the board computes.
+- The board has been tested on one VMK180 with 16 and 64 pipelines. The JTAG link limits how often the display updates, not how fast the board computes.
 - Loading the board is temporary and never writes flash.
 
 [Architecture](docs/architecture.md) · [Board guide](docs/board.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

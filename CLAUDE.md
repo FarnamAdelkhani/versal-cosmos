@@ -30,4 +30,4 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 
 ## State
 
-See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The next milestone is the 64-pipeline board image.
+See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The next milestone is an Ethernet link.

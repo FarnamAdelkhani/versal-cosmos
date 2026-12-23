@@ -41,24 +41,25 @@ Loading resets the board and is temporary: it never writes flash, and a power cy
 
 ## Measured results
 
-One VMK180, 16 pipelines, 22 December 2026. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
+One VMK180, 22 December 2026. Kernel time for one full force calculation at 250 MHz. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
 
-| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+| Bodies | 16 pipelines | 64 pipelines | Interactions, 64 pipelines | One A72 core, NEON FP32 |
 |---:|---:|---:|---:|---:|
-| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
-| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
-| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
-| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
-| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+| 1,024 | 0.320 ms | 0.125 ms | 8.4 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 0.380 ms | 11.1 G/s | |
+| 4,096 | 4.422 ms | 1.282 ms | 13.1 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 4.662 ms | 14.4 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 17.71 ms | 15.2 G/s | |
 
-- **Timing:** the complete design meets 250 MHz, with 0.282 ns setup and 0.010 ns hold slack.
-- **Size:** 240 DSP58, 8 UltraRAM, 32 block RAM, 16,455 LUT and 43,512 registers, including the AMD base design.
+- **Checks:** All forces, orbit, audit, rejection and watchdog checks pass with both images. With 64 pipelines, 27 of 29 checks pass: the two misses are cycle-model predictions, 5.5% and 2.8% low at 512 and 1,024 bodies.
+- **Timing:** both complete designs meet 250 MHz. Setup and hold slack are 0.282 and 0.010 ns with 16 pipelines, 0.367 and 0.012 ns with 64.
+- **Size, including the AMD base design:** 240 DSP58, 32 block RAM and 16,455 LUT with 16 pipelines (after routing); 960 DSP58, 104 block RAM and 37,917 LUT with 64 (after placement). Both use 8 UltraRAM.
 - **Forces:** all seven golden vectors match FP64 within the simulation tolerance; the largest error is 6.5e-7.
 - **Audit at 8,192 bodies:** 1.07e-5 RMS relative to each body's own acceleration, the same as software emulation of FP32 accumulation.
 - **Orbits:** after 1,000 steps at 1,024 bodies, energy drift is 1.3e-4 and momentum drift 7e-7.
-- **Overhead:** integration on the A72 adds 0.7% to 3% per step from 4,096 bodies up.
+- **Overhead:** integration on the A72 adds under 3% per step from 4,096 bodies up with 16 pipelines, and 3% to 9% with 64.
 - **Watchdog:** stops a stalled run after 2.00 s, and the next command works.
-- **In the app:** 4,096 bodies at about 120 steps per second and 60 frames per second.
+- **In the app:** 4,096 bodies at about 120 steps per second and 60 frames per second with 16 pipelines.
 
 The NEON figure is one A72 core running a straightforward vector loop, not a tuned library.
 
