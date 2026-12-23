@@ -9,8 +9,8 @@ static float px[NMAX] __attribute__((aligned(64))), py[NMAX] __attribute__((alig
 
 static void beat(void) { S->core[CORE_A72_1].beat++; S->core[CORE_A72_1].id = midr(); S->core[CORE_A72_1].alive = MAGIC; }
 
-static void reference(uint32_t n, double eps2, double g, double *worst, double *rms, double *potential) {
-    double w = 0, sum = 0, pot = 0;
+static void reference(uint32_t n, double eps2, double g, double *worst, double *rms, double *neon_rms, double *potential) {
+    double w = 0, sum = 0, nsum = 0, pot = 0;
     for (uint32_t i = 0; i < n; ++i) {
         double ax = 0, ay = 0, az = 0, phi = 0;
         for (uint32_t j = 0; j < n; ++j) {
@@ -24,9 +24,11 @@ static void reference(uint32_t n, double eps2, double g, double *worst, double *
         const double e2 = m2 > 0 ? (ex * ex + ey * ey + ez * ez) / m2 : 0;
         if (!(e2 <= w)) w = e2;
         sum += e2;
+        const double nx = out[i].x - ax, ny = out[i].y - ay, nz = out[i].z - az;
+        if (m2 > 0) nsum += (nx * nx + ny * ny + nz * nz) / m2;
         if ((i & 63) == 0) beat();
     }
-    *worst = __builtin_sqrt(w); *rms = __builtin_sqrt(sum / n); *potential = pot;
+    *worst = __builtin_sqrt(w); *rms = __builtin_sqrt(sum / n); *neon_rms = __builtin_sqrt(nsum / n); *potential = pot;
 }
 
 static void neon_forces(uint32_t n, float eps2, float g) {        // four sources at a time, two Newton steps
@@ -64,11 +66,11 @@ int main(void) {
         uint64_t t = ticks();
         neon_forces(n, S->eps2, S->g);
         S->neon_ticks = ticks() - t;
-        double worst, rms, potential;
+        double worst, rms, neon_rms, potential;
         t = ticks();
-        reference(n, S->eps2, S->g, &worst, &rms, &potential);
+        reference(n, S->eps2, S->g, &worst, &rms, &neon_rms, &potential);
         S->ref_ticks = ticks() - t;
-        S->audit_max = worst; S->audit_rms = rms; S->potential = potential; S->audit_n = n;
+        S->audit_max = worst; S->audit_rms = rms; S->neon_rms = neon_rms; S->potential = potential; S->audit_n = n;
         barrier();
         S->audit_done = r;
     }

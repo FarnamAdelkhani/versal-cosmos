@@ -77,6 +77,14 @@
       "status": "Pass",
       "max_latency_cycles": 6252,
       "workload": "131 bodies"
+    },
+    {
+      "pe": 64,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "status": "Pass",
+      "max_latency_cycles": 2213,
+      "workload": "131 bodies"
     }
   ],
   "implementation_out_of_context": [

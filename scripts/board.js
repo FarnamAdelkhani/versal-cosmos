@@ -40,7 +40,7 @@ export class Board {
     const v = new DataView(await this.read(BASE, 0x1d0)), u = o => v.getUint32(o, true), d = o => v.getFloat64(o, true), t = o => Number(v.getBigUint64(o, true)), d3 = o => [d(o), d(o + 8), d(o + 16)];
     return {
       seq: u(0), done: u(0x40), status: u(0x44), kernelRc: u(0x48), kernelCalls: u(0x4c), kernelTicks: t(0x50), totalTicks: t(0x58), tickHz: u(0x60), bodies: u(0x64), busy: u(0x68), totalSteps: u(0x6c),
-      audit: { done: u(0x80), n: u(0x84), max: d(0x88), rms: d(0x90), potential: d(0x98), referenceTicks: t(0xa0), neonTicks: t(0xa8) }, auditReq: u(0xc0),
+      audit: { done: u(0x80), n: u(0x84), max: d(0x88), rms: d(0x90), potential: d(0x98), referenceTicks: t(0xa0), neonTicks: t(0xa8), neonRms: d(0xb0) }, auditReq: u(0xc0),
       watchdog: { trip: u(0xd0), trips: u(0xd4), longestCycles: u(0xd8), leds: u(0xdc) },
       telemetry: { done: u(0xe0), cycles: u(0xe4), kinetic: d(0xe8), momentum: d3(0xf0), angular: d3(0x108), com: d3(0x120), mass: d(0x138) },
       cores: CORES.map((name, k) => { const o = 0x150 + 32 * k; return { name, alive: u(o) === MAGIC, id: '0x' + u(o + 4).toString(16).toUpperCase(), beat: u(o + 8), fault: u(o + 12), faultPc: '0x' + t(o + 16).toString(16) }; }),

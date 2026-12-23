@@ -2,4 +2,7 @@ COSMOS
 Maintained by Baseline Technologies
 
 This independent project is not sponsored or endorsed by AMD.
+The VMK180 board flow downloads, at build time, the UG1305 example design from AMD's
+Embedded-Design-Tutorials repository (MIT License). That file is not included here.
+
 AMD, Versal and Vitis are trademarks of Advanced Micro Devices, Inc.

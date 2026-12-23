@@ -31,7 +31,7 @@ typedef volatile struct {
     uint32_t tick_hz, bodies, busy, total_steps; uint32_t pad1[4];
     // 0x080: written by A72 #1
     uint32_t audit_done, audit_n; double audit_max, audit_rms, potential;
-    uint64_t ref_ticks, neon_ticks; uint32_t pad2[4];
+    uint64_t ref_ticks, neon_ticks; double neon_rms; uint32_t pad2[2];
     uint32_t audit_req, pad3[3];                // 0x0C0: written by A72 #0
     // 0x0D0: written by R5F #0
     uint32_t trip, trips, longest_busy_cycles, led;
