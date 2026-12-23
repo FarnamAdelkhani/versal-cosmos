@@ -15,9 +15,9 @@ It also runs on real hardware. On an AMD VMK180, a 64-pipeline gravity kernel in
 
 ## See everything it does
 
-[![A 94-second tour of COSMOS: seven scenarios, color modes, camera, live controls, sandbox, compute options and the VMK180](assets/tour.webp)](assets/tour.mp4)
+![A 94-second tour of COSMOS: seven scenarios, color modes, camera, live controls, sandbox, compute options and the VMK180](assets/tour.webp)
 
-The 94-second tour covers the scenarios, color modes, camera, live controls, sandbox, physics readouts, GPU and CPU modes, and the VMK180. It is recorded live from the running app with `npm run video`, with a real board in the last part. [Full-quality video, 1080p, 30 MB](assets/tour.mp4).
+The 94-second tour covers the scenarios, color modes, camera, live controls, sandbox, physics readouts, GPU and CPU modes, and the VMK180. It is recorded live from the running app with `npm run video`, with a real board in the last part. [Download it in full quality](https://github.com/FarnamAdelkhani/versal-cosmos/raw/main/assets/tour.mp4) (1080p, 30 MB).
 
 ## Run it
 
