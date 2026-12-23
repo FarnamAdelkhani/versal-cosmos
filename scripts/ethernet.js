@@ -4,7 +4,7 @@
 import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 import { randomInt } from 'node:crypto';
-import { Board, CMD, POS, VEL, parse } from './board.js';
+import { BANK, Board, CMD, POS, VEL, parse } from './board.js';
 
 const PORT = 47777, MAGIC = 0x544e5343, CHUNK = 1440, OP = { state: 1, write: 2, read: 3, run: 4 };
 const ADDRESS = process.env.COSMOS_BOARD ?? '169.254.77.180';
@@ -20,7 +20,7 @@ export class EthernetBoard extends Board {
     const [first, ...rest] = tries.filter(Boolean); for (const b of rest) b.close();
     return first ?? null;
   }
-  link = 'Ethernet'; resent = 0; pending = new Map(); id = randomInt(1, 2 ** 30); queue = Promise.resolve(); seen = null;
+  link = 'Ethernet'; resent = 0; pending = new Map(); id = randomInt(1, 2 ** 30); queue = Promise.resolve(); snapshot = Promise.resolve();
   drop = null;                                           // tests set this to lose packets on purpose
   async #bind(address) {
     const s = this.sock = createSocket('udp4');
@@ -59,9 +59,9 @@ export class EthernetBoard extends Board {
       gaps() { const g = []; for (let k = 0; k < have.length; k++) if (!have[k]) { let e = k; while (e < have.length && !have[e]) e++; g.push([addr + k * CHUNK, Math.min(e * CHUNK, bytes) - k * CHUNK]); k = e; } return g; },
     };
   }
-  async #fill(c) {                                       // ask for whatever a collector is still missing
-    const size = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; }, ask = send => { for (const [a, n] of c.gaps()) send(a, size(n)); };
-    if (!c.done) { const [a, n] = c.gaps()[0]; await this.#request(OP.read, a, size(n), (o, at, d) => { if (o === OP.read) c.put(at, d); return c.done; }, { quiet: 20, again: ask }); }
+  async #fill(c, bank = 0) {                             // ask for whatever a collector is still missing
+    const size = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; }, ask = send => { for (const [a, n] of c.gaps()) send(a + bank, size(n)); };
+    if (!c.done) { const [a, n] = c.gaps()[0]; await this.#request(OP.read, a + bank, size(n), (o, at, d) => { if (o === OP.read) c.put(at - bank, d); return c.done; }, { quiet: 20, again: ask }); }
     return c.data;
   }
   async read(addr, bytes) { return (await this.#fill(this.#collector(addr, bytes))).buffer; }
@@ -70,26 +70,31 @@ export class EthernetBoard extends Board {
     const lane = async () => { while (at < all.length) { const o = at; at += CHUNK; await this.#request(OP.write, addr + o, all.subarray(o, o + CHUNK), op => op === OP.write); } };
     await Promise.all(Array.from({ length: 32 }, lane));   // at most 32 packets in flight; the board has room for 256
   }
-  command(cmd, { n = 0, steps = 0, eps = 0, G = 0, dt = 0 } = {}, timeout = 60000) {
+  // A step's snapshot arrives after its result. The next command may start in between: the board keeps two snapshots,
+  // so command k + 2 waits only for the result of k + 1 and the snapshot of k.
+  command(cmd, { n = 0, steps = 0, eps = 0, G = 0, dt = 0 } = {}, timeout = 60000, prepare) {
+    const want = cmd === CMD.step ? n : 0, before = this.snapshot, turn = Promise.withResolvers();
     const run = async () => {
-      const body = Buffer.alloc(28), want = cmd === CMD.step ? n : 0;
+      if (!want) await before;
+      await prepare?.();
+      const body = Buffer.alloc(28), pos = this.#collector(POS, 16 * want), vel = this.#collector(VEL, 16 * want); let state = null, failure = null;
       [cmd, n, steps].forEach((v, k) => body.writeUInt32LE(v, 4 * k)); [eps * eps, G, dt].forEach((v, k) => body.writeFloatLE(v, 12 + 4 * k)); body.writeUInt32LE(want ? 3 : 0, 24);
-      const pos = this.#collector(POS, 16 * want), vel = this.#collector(VEL, 16 * want); let state = null, failure = null; this.seen = null;
       const watch = setInterval(() => this.state().then(s => { const c = s.cores.find(c => c.fault); if (c) failure = `${c.name} faulted at ${c.faultPc}`; }, e => { failure = e.message; }), 1000);
       try {
         await this.#request(OP.run, 0, body, (o, a, d) => {
-          if (o === OP.run) state = parse(d); else if (o === OP.read) (a >= VEL ? vel : pos).put(a, d);
+          if (o === OP.run) { if (!state) { state = parse(d); before.then(turn.resolve); } }
+          else if (o === OP.read) { a &= ~BANK; (a >= VEL ? vel : pos).put(a, d); }
           return state && (state.status || (pos.done && vel.done));
         }, { quiet: () => state ? 5 : 100, timeout, again: send => { if (state) return true; if (failure) throw new Error(failure); send(0, body); } });   // lost packets are fetched below
       } finally { clearInterval(watch); }
       state.link = this.link;
-      if (want && !state.status) this.seen = { pos: await this.#fill(pos), vel: await this.#fill(vel) };
+      if (want && !state.status) {
+        const bank = BANK * state.front, seen = { pos: new Float32Array((await this.#fill(pos, bank)).buffer), vel: new Float32Array((await this.#fill(vel, bank)).buffer) };
+        Object.defineProperty(state, 'snapshot', { value: seen });      // not enumerable, so it stays out of JSON
+      }
       return state;
     };
-    const p = this.queue.then(run); this.queue = p.catch(() => {}); return p;
+    const p = this.queue.then(run); this.queue = turn.promise; this.snapshot = p.catch(() => {}).then(() => { turn.resolve(); }); return p;
   }
-  // A step already delivered its snapshot.
-  async positions(n = this.params.n) { return new Float32Array(this.seen?.pos.length === 16 * n ? this.seen.pos.buffer : await this.read(POS, 16 * n)); }
-  async velocities(n = this.params.n) { return new Float32Array(this.seen?.vel.length === 16 * n ? this.seen.vel.buffer : await this.read(VEL, 16 * n)); }
   async close() { this.closed = true; try { this.sock?.close(); } catch { /* already closed */ } }
 }

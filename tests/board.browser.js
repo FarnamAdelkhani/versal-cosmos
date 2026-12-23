@@ -24,7 +24,7 @@ try {
   await p.until('cosmos.board().G === 2 && cosmos.board().next'); check(loads > before, 'changing gravity reloads the board');
   await p.eval(`document.getElementById('audit').click()`); await p.until(`/RMS error/.test(document.getElementById('cores').textContent)`); check(true, 'audit results appear');
   const s0 = await p.eval('cosmos.S.steps'); await p.until(`cosmos.S.steps > ${s0}`); check(true, 'stepping continues after an audit');
-  await p.eval(`document.getElementById('step').click()`); await p.until('!cosmos.board().busy && !cosmos.S.single'); const s1 = await p.eval('cosmos.S.steps');
+  await p.eval(`document.getElementById('step').click()`); await p.until('!cosmos.board().flying && !cosmos.S.single'); const s1 = await p.eval('cosmos.S.steps');
   await p.eval(`document.getElementById('step').click()`); await p.until(`cosmos.S.steps === ${s1 + 1}`); check(true, 'single step advances one step');
   const port = await p.eval('location.port'), r = await fetch(`http://127.0.0.1:${port}/board/state`, { headers: { origin: 'http://example.com' } }); check(r.status === 403, 'requests from other sites are refused');
   const shot = await p.eval(`document.getElementById('message').hidden`); check(shot, 'no error is shown');

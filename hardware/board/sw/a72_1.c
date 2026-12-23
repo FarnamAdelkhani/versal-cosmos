@@ -8,7 +8,12 @@
 static vec4 pos[NMAX] __attribute__((aligned(64))), acc[NMAX] __attribute__((aligned(64))), out[NMAX] __attribute__((aligned(64)));
 static float px[NMAX] __attribute__((aligned(64))), py[NMAX] __attribute__((aligned(64))), pz[NMAX] __attribute__((aligned(64))), pm[NMAX] __attribute__((aligned(64)));
 
-static void beat(void) { S->core[CORE_A72_1].beat++; S->core[CORE_A72_1].id = midr(); S->core[CORE_A72_1].alive = MAGIC; }
+// SysMon's hottest on-chip sensor, in signed 1/128 degree Celsius.
+static void temperature(void) {
+    const float c = (float)(int16_t)*(volatile uint32_t *)0xF1271030ul / 128.0f;
+    S->celsius = c; if (c > S->hottest) S->hottest = c;
+}
+static void beat(void) { temperature(); S->core[CORE_A72_1].beat++; S->core[CORE_A72_1].id = midr(); S->core[CORE_A72_1].alive = MAGIC; }
 
 static void reference(uint32_t n, double eps2, double g, double *worst, double *rms, double *neon_rms, double *potential) {
     double w = 0, sum = 0, nsum = 0, pot = 0;
@@ -63,7 +68,7 @@ int main(void) {
         seen = r;
         barrier();
         const uint32_t n = S->bodies;
-        memcpy(pos, (const void *)(uintptr_t)HOST_POS, sizeof(vec4) * n);
+        memcpy(pos, (const void *)(uintptr_t)(HOST_POS + BANK * S->front), sizeof(vec4) * n);
         memcpy(acc, (const void *)(uintptr_t)HOST_ACC, sizeof(vec4) * n);
         for (uint32_t i = 0; i < ((n + 3) & ~3u); ++i) { const int in = i < n; px[i] = in ? pos[i].x : 0; py[i] = in ? pos[i].y : 0; pz[i] = in ? pos[i].z : 0; pm[i] = in ? pos[i].w : 0; }
         uint64_t t = ticks();

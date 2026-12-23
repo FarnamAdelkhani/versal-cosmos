@@ -10,11 +10,11 @@ import xml.etree.ElementTree as ET
 root = pathlib.Path(__file__).parents[2]
 hls = root / "build/hls"
 out = {"part": "xcvm1802-vsva2197-2MP-e-S", "tool": "Vitis/Vivado 2026.2", "synthesis_estimates": [], "cosimulation": [], "implementation_out_of_context": []}
-for proj in sorted(hls.glob("pe*_x*_*"), key=lambda p: [int(v) for v in re.findall(r"\d+", p.name)]):
-    pe, exact, mhz = map(int, re.match(r"pe(\d+)_x(\d)_(\d+)", proj.name).groups())
-    key = {"pe": pe, "inverse_cube": "sqrt+divide" if exact else "table", "target_mhz": mhz}
+for proj in sorted((p for p in hls.glob("pe*") if re.fullmatch(r"pe\d+_\d+(_cosim|_impl)?", p.name)), key=lambda p: [int(v) for v in re.findall(r"\d+", p.name)]):
+    pe, mhz = map(int, re.match(r"pe(\d+)_(\d+)", proj.name).groups())
+    key = {"pe": pe, "target_mhz": mhz}
     syn = proj / "s1/syn/report/csynth.xml"
-    if syn.exists() and re.fullmatch(r"pe\d+_x\d_\d+", proj.name):
+    if syn.exists() and re.fullmatch(r"pe\d+_\d+", proj.name):
         x = ET.parse(syn).getroot()
         area = {c.tag: int(c.text) for c in x.find("AreaEstimates/Resources")}
         out["synthesis_estimates"].append({**key, "estimated_mhz": round(1000 / float(x.findtext(".//EstimatedClockPeriod")), 1), **area})
@@ -22,7 +22,7 @@ for proj in sorted(hls.glob("pe*_x*_*"), key=lambda p: [int(v) for v in re.finda
     if sim.exists():
         row = next(r for r in sim.read_text().splitlines() if "Verilog" in r)
         c = [v.strip() for v in row.strip("|").split("|")]
-        out["cosimulation"].append({**key, "status": c[1], "max_latency_cycles": int(c[4]), "workload": "131 bodies"})
+        out["cosimulation"].append({**key, "status": c[1], "max_latency_cycles": int(c[4]), "workload": "512 bodies"})
     rep = proj / "s1/impl/verilog/report"
     timing, util = rep / "cosmos_force_timing_routed.rpt", rep / "cosmos_force_utilization_routed.rpt"
     if timing.exists() and util.exists():

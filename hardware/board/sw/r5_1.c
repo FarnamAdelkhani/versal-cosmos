@@ -4,7 +4,6 @@
 typedef volatile struct { float x, y, z, w; } vec4;
 
 int main(void) {
-    const vec4 *pos = (const vec4 *)HOST_POS, *vel = (const vec4 *)HOST_VEL;
     while (S->core[CORE_A72_0].alive != MAGIC) {}
     uint32_t seen = 0;
     for (uint32_t idle = 0;; ++idle) {
@@ -14,6 +13,8 @@ int main(void) {
         const uint32_t start = cycles(), n = S->bodies;
         double M = 0, ke = 0, p[3] = {0}, L[3] = {0}, c[3] = {0};
         barrier();
+        const uint32_t bank = BANK * S->front;
+        const vec4 *pos = (const vec4 *)(HOST_POS + bank), *vel = (const vec4 *)(HOST_VEL + bank);
         for (uint32_t i = 0; i < n; ++i) {
             const double m = pos[i].w, x = pos[i].x, y = pos[i].y, z = pos[i].z, u = vel[i].x, v = vel[i].y, w = vel[i].z;
             M += m; ke += 0.5 * m * (u * u + v * v + w * w);

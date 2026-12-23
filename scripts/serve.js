@@ -23,14 +23,14 @@ async function api(req, res, url) {
     if (url.pathname === '/board/audit') return send(200, JSON.stringify(await board.audit()));
     let s;
     if (url.pathname === '/board/load') {                // body: positions then velocities, FP32
-      const parts = []; let size = 0; for await (const c of req) { size += c.length; if (size > 32 * 16384) throw new Error('too many bodies'); parts.push(c); }
+      const parts = []; let size = 0; for await (const c of req) { size += c.length; if (size > 32 * 65536) throw new Error('too many bodies'); parts.push(c); }
       const d = Buffer.concat(parts), f = new Float32Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.length)), h = f.length / 2;
       s = await board.load({ pos: f.slice(0, h), vel: f.slice(h), G: q('G'), eps: q('eps') });
     } else if (url.pathname === '/board/step') s = await board.step(Math.max(1, Math.min(1000, q('steps'))), q('dt'));
     else return send(404, '{}');
     if (s.status) { const { STATUS } = await import('./board.js'); return send(409, JSON.stringify({ error: STATUS[s.status] })); }
     // reply: JSON length, JSON padded to 4 bytes, positions, velocities
-    const pos = await board.positions(), vel = await board.velocities(); let j = JSON.stringify(s); j += ' '.repeat((4 - j.length % 4) % 4);
+    const { pos, vel } = s.snapshot ?? { pos: await board.positions(), vel: await board.velocities() }; let j = JSON.stringify(s); j += ' '.repeat((4 - j.length % 4) % 4);
     send(200, Buffer.concat([Buffer.from(Uint32Array.of(j.length).buffer), Buffer.from(j), Buffer.from(pos.buffer), Buffer.from(vel.buffer)]), 'application/octet-stream');
   } catch (e) { send(500, JSON.stringify({ error: e.message })); }
 }

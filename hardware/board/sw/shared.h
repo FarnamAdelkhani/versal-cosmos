@@ -8,8 +8,9 @@
 #define SHARED_BASE 0x40000000u
 #define HOST_POS    0x41000000u     // x y z m, FP32
 #define HOST_VEL    0x41400000u     // vx vy vz 0
-#define HOST_ACC    0x41800000u     // ax ay az 0, latest kernel output
-#define NMAX        16384u
+#define HOST_ACC    0x41800000u     // ax ay az 0, refreshed by load and audit
+#define BANK        0x200000u       // positions and velocities have two copies: bank 0 and bank 1
+#define NMAX        65536u
 #define MAGIC       0x434F534Du     // "COSM"
 
 enum { CORE_A72_0, CORE_A72_1, CORE_R5_0, CORE_R5_1, CORES };
@@ -28,7 +29,8 @@ typedef volatile struct {
     // 0x040: written by A72 #0
     uint32_t done, status, kernel_rc, kernel_calls;
     uint64_t kernel_ticks, total_ticks;         // for the last command
-    uint32_t tick_hz, bodies, busy, total_steps; uint32_t pad1[4];
+    uint32_t tick_hz, bodies, busy, total_steps;
+    uint32_t pipelines, kernels, mhz, nmax;     // what this image contains
     // 0x080: written by A72 #1
     uint32_t audit_done, audit_n; double audit_max, audit_rms, potential;
     uint64_t ref_ticks, neon_ticks; double neon_rms; uint32_t pad2[2];
@@ -40,7 +42,9 @@ typedef volatile struct {
     uint32_t pad4[4];
     core_t core[CORES];                         // 0x150
     // 0x1D0: written by A72 #1
-    uint32_t net_mbps, net_port, net_rx, net_tx, net_errors, pad5[3];   // port: 0 none, else 1 or 2
+    uint32_t net_mbps, net_port, net_rx, net_tx, net_errors;   // port: 0 none, else 1 or 2
+    float celsius, hottest;       // chip temperature now, and highest since start
+    uint32_t front;                             // written by A72 #0: the bank that holds the latest state
 } shared_t;
 
 #ifdef __cplusplus

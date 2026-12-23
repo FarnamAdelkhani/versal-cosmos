@@ -1,25 +1,26 @@
 // Exercise every processor and the FPGA kernel on a real VMK180, then write hardware/board/results.json.
-// Load the board first: .\hardware\board\board.ps1 load -PE <n>. Usage: node hardware/board/validate.js <n> [ethernet|jtag]
+// Load the board first: .\hardware\board\board.ps1 load -PE <n>. Usage: node hardware/board/validate.js [ethernet|jtag]
 // SPDX-License-Identifier: Apache-2.0
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Board, CMD, STATUS } from '../../scripts/board.js';
 import { createScenario } from '../../engine/scenarios/scenarios.js';
 import { directForces, leapfrog, diagnostics } from '../../engine/physics/gravity.js';
 
-const pe = +process.argv[2]; if (!pe) throw new Error('Give the number of pipelines in the loaded image');
-const MHZ = 250, checks = [], out = { board: 'VMK180 (XCVM1802)', pe, kernel_mhz: MHZ, date: new Date().toLocaleDateString('sv') };
+const checks = [], out = { board: 'VMK180 (XCVM1802)', date: new Date().toLocaleDateString('sv') };
 const check = (name, ok, detail) => { checks.push({ name, pass: !!ok, detail }); console.log(ok ? 'PASS' : 'FAIL', name + ':', detail); };
-const model = n => { const tile = pe * 8, t = Math.ceil(n / tile); return n + t * (tile + n * 8 + 26) + 2 * n + t * 17; };   // benchmarks/model.py
-const MEMORY = 9.57;                                     // extra cycles per body, fitted to the 16-pipeline board run; the ideal model omits DDR4
-const fp32Rms = ({ pos: p, G, eps, n }) => {             // error that one FP32 running total should give, emulated in software
+const model = (n, pe, kernels) => {                       // benchmarks/model.py: clocks for one force pass
+  const tile = pe / kernels * 8, passes = Math.ceil(Math.ceil(n / tile) / kernels), last = Math.floor((n - 1) / 256) * 256;
+  return 120 + n + passes * (2 * tile + 8 * Math.max(n, last && last + Math.ceil((128 + tile) / 8)) + 137);
+};
+const fp32Rms = ({ pos: p, G, eps, n }) => {             // error that FP32 sums over blocks of 256 sources should give, emulated in software
   const f = Math.fround, e2 = f(eps * eps), g = f(G); let sum = 0;
   for (let i = 0; i < 4 * n; i += 4) {
-    let a = 0, b = 0, c = 0, A = 0, B = 0, C = 0;
+    let a = 0, b = 0, c = 0, ta = 0, tb = 0, tc = 0, A = 0, B = 0, C = 0;
     for (let j = 0; j < 4 * n; j += 4) {
-      const X = p[j] - p[i], Y = p[j + 1] - p[i + 1], Z = p[j + 2] - p[i + 2], x = f(X), y = f(Y), z = f(Z), r = f(f(f(x * x) + f(y * y)) + f(f(z * z) + e2)), k = f(p[j + 3] * f(r ** -1.5));
-      a = f(a + f(x * k)); b = f(b + f(y * k)); c = f(c + f(z * k)); const R = X * X + Y * Y + Z * Z + e2, K = p[j + 3] / (R * Math.sqrt(R)); A += X * K; B += Y * K; C += Z * K;
+      const X = p[j] - p[i], Y = p[j + 1] - p[i + 1], Z = p[j + 2] - p[i + 2], x = f(X), y = f(Y), z = f(Z), r = f(f(f(e2 + x * x) + y * y) + z * z), k = f(p[j + 3] * f(r ** -1.5));
+      a = f(a + x * k); b = f(b + y * k); c = f(c + z * k); if (j % 1024 === 1020 || j === 4 * n - 4) { ta = f(ta + a); tb = f(tb + b); tc = f(tc + c); a = b = c = 0; } const R = X * X + Y * Y + Z * Z + e2, K = p[j + 3] / (R * Math.sqrt(R)); A += X * K; B += Y * K; C += Z * K;
     }
-    A *= g; B *= g; C *= g; sum += ((f(a * g) - A) ** 2 + (f(b * g) - B) ** 2 + (f(c * g) - C) ** 2) / (A * A + B * B + C * C);
+    A *= g; B *= g; C *= g; sum += ((f(ta * g) - A) ** 2 + (f(tb * g) - B) ** 2 + (f(tc * g) - C) ** 2) / (A * A + B * B + C * C);
   }
   return Math.sqrt(sum / n);
 };
@@ -34,9 +35,9 @@ const worst = (pos, a, ref, eps2, G) => {                // per-body error relat
 };
 const zeros = n => new Float32Array(4 * n);
 
-const b = await Board.open(process.argv[3]); out.link = b.link; console.log(`Connected over ${b.link}`);
+const b = await Board.open(process.argv[2]); out.link = b.link; console.log(`Connected over ${b.link}`);
 try {
-  const s0 = await b.state(); await new Promise(r => setTimeout(r, 1200)); const s1 = await b.state();
+  const s0 = await b.state(), { pipelines: pe, kernels, mhz: MHZ } = s0.image; Object.assign(out, { pe, kernels, kernel_mhz: MHZ }); console.log(`${pe} pipelines in ${kernels} kernel(s) at ${MHZ} MHz`); await new Promise(r => setTimeout(r, 1200)); const s1 = await b.state();
   s1.cores.forEach((c, k) => check(`${c.name} runs`, c.alive && c.beat !== s0.cores[k].beat && !c.fault, `ID ${c.id}, heartbeat ${s0.cores[k].beat} to ${c.beat}`));
 
   const dir = new URL('../testbench/golden/', import.meta.url);
@@ -48,12 +49,12 @@ try {
   }
 
   out.kernel = [];
-  for (const n of [512, 1024, 2048, 4096, 8192, 16384]) {
+  for (const n of [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]) {
     const sc = createScenario('collision', n, 1); await b.load(sc);
-    const s = await b.step(n > 4096 ? 10 : 40, 1e-4); if (s.status) { check(`kernel timing, ${n} bodies`, false, STATUS[s.status]); continue; }
+    const s = await b.step(n > 32768 ? 10 : 40, 1e-4); if (s.status) { check(`kernel timing, ${n} bodies`, false, STATUS[s.status]); continue; }
     const ms = s.kernelTicks / s.kernelCalls / s.tickHz * 1e3, cyc = ms * MHZ * 1e3;
-    const row = { bodies: n, kernel_ms: +ms.toFixed(4), cycles: Math.round(cyc), model_cycles: model(n), step_ms: +(s.totalTicks / s.kernelCalls / s.tickHz * 1e3).toFixed(4), ginteractions_per_s: +(n * n / ms / 1e6).toFixed(2) };
-    out.kernel.push(row); check(`kernel timing, ${n} bodies`, Math.abs(cyc / (model(n) + MEMORY * n) - 1) < 0.02, `${row.kernel_ms} ms, ${row.cycles} cycles (ideal ${row.model_cycles}, with memory ${Math.round(model(n) + MEMORY * n)}), step ${row.step_ms} ms, ${row.ginteractions_per_s} G interactions/s`);
+    const row = { bodies: n, kernel_ms: +ms.toFixed(4), cycles: Math.round(cyc), model_cycles: model(n, pe, kernels), step_ms: +(s.totalTicks / s.kernelCalls / s.tickHz * 1e3).toFixed(4), ginteractions_per_s: +(n * n / ms / 1e6).toFixed(2) };
+    out.kernel.push(row); check(`kernel timing, ${n} bodies`, Math.abs(cyc / row.model_cycles - 1) < 0.02, `${row.kernel_ms} ms, ${row.cycles} cycles (model ${row.model_cycles}), step ${row.step_ms} ms, ${row.ginteractions_per_s} G interactions/s`);
   }
 
   out.audit = [];
@@ -85,8 +86,8 @@ try {
   if (b.link === 'Ethernet') {
     const median = async (k, f) => { const t = []; for (let i = 0; i < k; i++) { const a = performance.now(); await f(); t.push(performance.now() - a); } return +t.sort((x, y) => x - y)[k >> 1].toFixed(3); };
     out.ethernet = { round_trip_ms: await median(300, () => b.state()), steps: [] };
-    for (const n of [1024, 4096, 8192, 16384]) {
-      await b.load(createScenario('collision', n, 1)); let last; const ms = await median(100, async () => { last = await b.step(1, 1e-4); });
+    for (const n of [1024, 4096, 8192, 16384, 32768, 65536]) {
+      await b.load(createScenario('collision', n, 1)); let last; const ms = await median(n > 16384 ? 40 : 100, async () => { last = await b.step(1, 1e-4); });
       out.ethernet.steps.push({ bodies: n, step_and_snapshot_ms: ms, board_ms: +(last.totalTicks / last.tickHz * 1e3).toFixed(3) });
     }
     const net = (await b.state()).network; out.ethernet.mbps = net.mbps; out.ethernet.port = net.port; out.ethernet.frames = net.sent + net.received; out.ethernet.errors = net.errors;
@@ -106,7 +107,7 @@ try {
 
   const good = createScenario('collision', 256, 4), nan = good.pos.slice(); nan[5] = NaN;
   check('non-finite input is refused', (await b.load({ ...good, pos: nan })).status === 1, STATUS[1]);
-  check('too many bodies are refused', (await b.command(CMD.load, { n: 16385, eps: 0.1, G: 1 })).status === 1, STATUS[1]);
+  check('too many bodies are refused', (await b.command(CMD.load, { n: 65537, eps: 0.1, G: 1 })).status === 1, STATUS[1]);
   check('zero softening is refused by the FPGA', (await b.load({ ...good, eps: 0 })).status === 2, STATUS[2]);
   const trips = (await b.state()).watchdog.trips; s = await b.command(CMD.watchdog);
   out.watchdog_s = +(s.totalTicks / s.tickHz).toFixed(4);
@@ -115,5 +116,5 @@ try {
 } catch (e) { check('session', false, e.message); } finally { await b.close(); }
 out.checks = checks;
 const file = new URL('results.json', import.meta.url); let all = {}; try { all = JSON.parse(readFileSync(file, 'utf8')); } catch { /* first run */ }
-all[`pe${pe}`] = out; writeFileSync(file, JSON.stringify(all, null, 1) + '\n');
+all[`pe${out.pe}`] = out; writeFileSync(file, JSON.stringify(all, null, 1) + '\n');
 const bad = checks.filter(c => !c.pass).length; console.log(bad ? `${bad} FAILED` : `ALL ${checks.length} PASSED`); process.exitCode = bad ? 1 : 0;

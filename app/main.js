@@ -8,7 +8,7 @@ import { Camera } from '../engine/rendering/camera.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search);
 const COUNTS = [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
-const LIMIT = { webgpu: 131072, tree: 16384, direct: 4096, fpga: 16384 };
+const LIMIT = { webgpu: 131072, tree: 16384, direct: 4096, fpga: 65536 };
 const LABEL = { webgpu: 'GPU exact FP32', tree: 'CPU Barnes-Hut, theta 0.6', direct: 'CPU exact FP64', fpga: 'VMK180 FPGA, exact FP32' };
 const STEP_RATE = 120;                                  // physics steps per second at speed 1
 const manual = query.has('manual');
@@ -79,18 +79,21 @@ async function boardLoad(pos, vel) {
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.busy = false; }
 }
 function boardAsk(now) {
-  const b = board; if (!b?.next || b.busy || b.auditing || (S.paused && !S.single)) return;
+  const b = board; if (!b?.next || b.busy || b.flying > (b.deep ? 1 : 0) || b.auditing || (S.paused && !S.single)) return;
   const late = Math.min((now - (b.asked ?? now)) / 1000, 0.5), most = Math.floor((b.state.link === 'Ethernet' ? 16 : 250) / (S.stepMs || 5)); b.asked = now;
   const want = S.single || Math.max(1, Math.min(most, Math.round(late * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
 }
 async function boardStep(steps) {
-  const b = board; b.busy = true;
+  const b = board; b.flying = (b.flying ?? 0) + 1;
   try {
     const t = performance.now(), r = await boardCall(`step?steps=${steps}&dt=${S.scene.dt}`); if (board !== b) return;
-    const now = performance.now(); b.prev = b.next; b.next = r; b.state = r.state; b.at = now; b.span = now - t; b.fresh = true;
-    S.steps += steps; S.stepMs = r.state.totalTicks / r.state.kernelCalls / r.state.tickHz * 1e3; b.kernelMs = r.state.kernelTicks / r.state.kernelCalls / r.state.tickHz * 1e3; cores();
-  } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.busy = false; }
-  if (b.span > 16) boardAsk(performance.now());          // slower than the display: do not wait for the next frame
+    const now = performance.now(), gap = now - Math.max(t, b.at); S.steps += steps; if (r.state.totalSteps < b.state.totalSteps) return;   // overtaken by a later snapshot
+    b.prev = b.next; b.next = r; b.state = r.state; b.at = now; b.span = gap; b.fresh = true;
+    S.stepMs = r.state.totalTicks / r.state.kernelCalls / r.state.tickHz * 1e3; b.kernelMs = r.state.kernelTicks / r.state.kernelCalls / r.state.tickHz * 1e3; cores();
+  } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.flying--; }
+  // Slower than the display: do not wait for the next frame, and let the board compute while it sends.
+  b.deep = b.state.link === 'Ethernet' && b.span > 12;
+  if (board === b && b.deep) while (b.flying < 2 && !b.busy && !b.auditing && !S.paused) boardAsk(performance.now());
 }
 function boardShow() {                                   // returns true when new positions were uploaded
   const b = board; if (!b?.next || b.next.pos.length !== 4 * gpu.n) return false;
@@ -104,7 +107,7 @@ function boardShow() {                                   // returns true when ne
 function cores() {
   const s = board?.state, sci = x => x.toExponential(1); $('board').hidden = !s; if (!s) return;
   const T = s.telemetry, A = s.audit, rows = [
-    ['FPGA fabric', board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
+    [`FPGA, ${s.image?.pipelines ?? '?'} pipelines`, board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
     ['Cortex-A72 #0', `orbit integration, step ${s.totalSteps.toLocaleString('en')}`],
     ['Cortex-A72 #1', board.auditing ? 'FP64 audit running' : board.audit ? `FP64 audit, RMS error ${sci(A.rms)}, NEON ${(A.neonTicks / s.tickHz * 1e3).toFixed(1)} ms` : 'FP64 audit on request'],
     ['Cortex-R5F #0', `watchdog, ${s.watchdog.trips} ${s.watchdog.trips === 1 ? 'trip' : 'trips'}, longest run ${(s.watchdog.longestCycles / 6e5).toFixed(2)} ms`],
@@ -198,7 +201,7 @@ function telemetry() {
     ['Frames', `${S.fps.toFixed(0)}/s`], ['Steps', `${S.rate.toFixed(0)}/s`], ['Bodies', gpu.n.toLocaleString('en')], ['Interactions', `${si(work * S.rate)}/s`],
     ['Physics', S.stepMs == null ? un : `${S.stepMs.toFixed(2)} ms/step`], ['Render', S.drawMs == null ? un : `${S.drawMs.toFixed(2)} ms`],
     ['Time', (S.steps * S.scene.dt).toFixed(2)], ['Energy drift', S.drift ? S.drift.energy.toExponential(1) : 'measuring'], ['Momentum drift', S.drift ? S.drift.momentum.toExponential(1) : 'measuring'],
-    ['Compute', LABEL[S.backend]], ['Device', board ? `VMK180 over ${board.state?.link ?? 'JTAG'}` : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass` : un]];
+    ['Compute', LABEL[S.backend]], ['Device', board ? `VMK180 over ${board.state?.link ?? 'JTAG'}` : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass${board.state.temperature?.now > 0 ? `, ${board.state.temperature.now.toFixed(0)} °C` : ''}` : un]];
   if (S.backend !== 'fpga') $('board').hidden = true;
   $('telemetry').replaceChildren(...T.map(([k, v]) => { const s = document.createElement('span'), b = document.createElement('b'); s.textContent = k; b.textContent = v; s.append(b); return s; }));
 }
@@ -246,7 +249,7 @@ function wire() {
   });
   $('audit').onclick = async () => {
     const b = board; if (!b || b.auditing) return; b.auditing = true; cores();
-    try { while (b.busy) await new Promise(r => setTimeout(r, 5)); if (board !== b) return; b.busy = true; b.state = (await boardCall('audit')).state; b.audit = true; b.asked = undefined; }
+    try { while (b.busy || b.flying) await new Promise(r => setTimeout(r, 5)); if (board !== b) return; b.busy = true; b.state = (await boardCall('audit')).state; b.audit = true; b.asked = undefined; }
     catch (e) { fail(`VMK180: ${e.message}`); } finally { b.auditing = b.busy = false; if (board === b) cores(); }
   };
   const c = $('view'); let drag = null;
@@ -268,7 +271,8 @@ try {
   renderer = await Renderer.create(device, $('view'));
   if (device.features.has('timestamp-query')) stamps = { set: device.createQuerySet({ type: 'timestamp', count: 4 }), a: device.createBuffer({ size: 32, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }), b: device.createBuffer({ size: 32, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }) };
   wire();
-  if (await fetch('/board/state').then(async r => r.ok && await r.json()).catch(() => null)) { const o = $('backend').querySelector('[value=fpga]'); o.disabled = false; o.textContent = 'VMK180 FPGA, exact'; }
+  const attached = await fetch('/board/state').then(async r => r.ok && await r.json()).catch(() => null);
+  if (attached) { LIMIT.fpga = attached.image?.nmax ?? 16384; const o = $('backend').querySelector('[value=fpga]'); o.disabled = false; o.textContent = 'VMK180 FPGA, exact'; }
   if (LIMIT[query.get('backend')] && !$('backend').querySelector(`[value=${query.get('backend')}]`).disabled) S.backend = query.get('backend');
   const want = +query.get('n'); S.n = COUNTS.includes(want) ? Math.min(want, LIMIT[S.backend]) : S.backend === 'webgpu' ? await calibrate() : 1024;
   if (query.has('color')) renderer.settings.color = +query.get('color') || 0;

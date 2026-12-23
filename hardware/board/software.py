@@ -1,6 +1,6 @@
 """Compile the four processor programs and combine them with the FPGA image into cosmos.pdi.
 
-Usage: python software.py <pipelines> [AMD release directory]     SPDX-License-Identifier: Apache-2.0
+Usage: python software.py <pipelines> <kernel MHz> [AMD release directory]     SPDX-License-Identifier: Apache-2.0
 """
 import pathlib
 import subprocess
@@ -9,7 +9,9 @@ import sys
 here = pathlib.Path(__file__).resolve().parent
 root = here.parents[1]
 pe = int(sys.argv[1])
-amd = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else r"C:\AMD\2026.2")
+mhz = int(sys.argv[2])
+kernels = 4 if pe > 64 else 1
+amd = pathlib.Path(sys.argv[3] if len(sys.argv) > 3 else r"C:\AMD\2026.2")
 out = root / f"build/b{pe}"
 src = here / "sw"
 a72 = amd / "gnu/aarch64/nt/aarch64-none/bin/aarch64-none-elf-gcc.exe"
@@ -26,7 +28,7 @@ out.mkdir(parents=True, exist_ok=True)
 parts = []
 for core, (name, target, gcc, flags) in enumerate(programs):
     elf = out / f"{name}.elf"
-    subprocess.run([str(gcc), f"-DCORE={core}", *common, *flags, f"{name}.c", "-o", str(elf)], cwd=src, check=True)
+    subprocess.run([str(gcc), f"-DCORE={core}", f"-DKERNELS={kernels}", f"-DKERNEL_PE={pe // kernels}u", f"-DKERNEL_MHZ={mhz}", *common, *flags, f"{name}.c", "-o", str(elf)], cwd=src, check=True)
     level = ", exception_level = el-3" if target.startswith("a72") else ""
     parts.append(f"    {{ core = {target}{level}, file = {elf.as_posix()} }}")
     print(f"{elf.name}: {elf.stat().st_size:,} bytes")

@@ -35,6 +35,7 @@ static const uint8_t MAC[6] = {0x02, 0x43, 0x4F, 0x53, 0x4D, 0x01};
 static int port_up = -1;
 static uint32_t rx_at, tx_at;
 static struct { peer_t peer; uint32_t id, seq, flags; int known, waiting; } job;
+static struct { peer_t peer; uint32_t id, addr[2], left[2]; } stream;               // snapshot being sent
 
 static uint16_t get16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static uint32_t get32(const uint8_t *p) { return (uint32_t)get16(p) << 16 | get16(p + 2); }
@@ -64,7 +65,7 @@ static void gem_start(int p) {
     for (int k = 0; k < 2; ++k) GEM(k)[CTRL] = k ? 0 : 0x10;
     for (uint32_t i = 0; i < RXN; ++i) { RXD[2 * i + 1] = 0; RXD[2 * i] = (uint32_t)(uintptr_t)RXBUF(i) | (i == RXN - 1 ? 2 : 0); }
     for (uint32_t i = 0; i < 2 * TXN; ++i) { TXD[2 * i] = 0; TXD[2 * i + 1] = TX_USED | (i == 2 * TXN - 1 ? TX_WRAP : 0); }
-    rx_at = tx_at = 0;
+    rx_at = tx_at = 0; stream.left[0] = stream.left[1] = 0;
     barrier();
     g[CFG] = MDC_DIV | 0x01222402u;                      // checksum check, 64-bit bus, drop FCS, honor pause, gigabit, full duplex
     g[DMA] = (FRAME / 64) << 16 | 0x710;                 // full packet memories, 16-beat bursts, 32-bit descriptors
@@ -135,6 +136,16 @@ static void reply(const peer_t *to, uint32_t op, uint32_t id, uint32_t addr, con
     if (copy && bytes) memcpy(f + 58, (const void *)(uintptr_t)body, bytes);
     if (copy) tx_send(58 + bytes, 0, 0); else tx_send(58, body, bytes);
 }
+// Sends as much of the snapshot as the transmit ring takes, so that commands are still answered meanwhile.
+static void stream_poll(void) {
+    for (int k = 0; k < 2; ++k)
+        while (stream.left[k]) {
+            if (!(TXD[4 * tx_at + 1] & TX_USED)) return;
+            const uint32_t a = stream.addr[k], bytes = stream.left[k] < CHUNK ? stream.left[k] : CHUNK;
+            reply(&stream.peer, OP_READ, stream.id, a, (const volatile void *)(uintptr_t)a, bytes, 0);
+            stream.addr[k] += bytes; stream.left[k] -= bytes;
+        }
+}
 static void send_range(const peer_t *to, uint32_t id, uint32_t addr, uint32_t bytes) {
     for (uint32_t o = 0; o < bytes; o += CHUNK) reply(to, OP_READ, id, addr + o, (const volatile void *)(uintptr_t)(addr + o), bytes - o < CHUNK ? bytes - o : CHUNK, 0);
 }
@@ -155,7 +166,7 @@ static void on_udp(const peer_t *from, const uint8_t *p, uint32_t bytes) {
         reply(from, op, id, addr, 0, 0, 1);
     } else if (op == OP_READ && bytes == 4) {
         uint32_t want; memcpy(&want, p, 4);
-        if (within(addr, want, HOST_POS, room) || within(addr, want, HOST_VEL, room) || within(addr, want, HOST_ACC, room)) send_range(from, id, addr, want);
+        if (within(addr, want, HOST_POS, BANK + room) || within(addr, want, HOST_VEL, BANK + room) || within(addr, want, HOST_ACC, room)) send_range(from, id, addr, want);
     } else if (op == OP_RUN && bytes == 28) {
         const int same = job.known && job.peer.ip == from->ip && job.peer.port == from->port;
         if (same && (int32_t)(id - job.id) <= 0) { if (id == job.id && !job.waiting) send_done(); return; }   // a repeat never runs twice
@@ -206,10 +217,12 @@ static void net_poll(void) {
     }
     if (job.waiting && S->done == job.seq) {             // finished: report, then stream what was asked for
         barrier(); job.waiting = 0; send_done();
-        const uint32_t bytes = 16 * S->bodies;
-        if (S->status == ST_OK && (job.flags & SEND_POS)) send_range(&job.peer, job.id, HOST_POS, bytes);
-        if (S->status == ST_OK && (job.flags & SEND_VEL)) send_range(&job.peer, job.id, HOST_VEL, bytes);
+        const uint32_t bytes = S->status == ST_OK ? 16 * S->bodies : 0, bank = BANK * S->front;
+        stream.peer = job.peer; stream.id = job.id;      // anything left of an older snapshot is fetched by the host
+        stream.addr[0] = HOST_POS + bank; stream.left[0] = job.flags & SEND_POS ? bytes : 0;
+        stream.addr[1] = HOST_VEL + bank; stream.left[1] = job.flags & SEND_VEL ? bytes : 0;
     }
+    stream_poll();
     const uint32_t last = (tx_at + TXN - 1) % TXN;       // restart a transmitter that stopped with work queued
     if (!(TXD[4 * last + 1] & TX_USED) && !(GEM(port_up)[TXSR] & 8)) tx_kick();
 }

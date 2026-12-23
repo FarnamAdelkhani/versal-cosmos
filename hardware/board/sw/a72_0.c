@@ -1,9 +1,12 @@
-// Cortex-A72 core 0: host commands, orbit integration and the FPGA force kernel.
+// Cortex-A72 core 0: host commands, orbit integration and the FPGA force kernels.
+// KERNELS, KERNEL_PE and KERNEL_MHZ describe the FPGA image (software.py sets them).
 // SPDX-License-Identifier: Apache-2.0
+#include <arm_neon.h>
 #include <string.h>
 #include "a72.h"
 
-#define KERNEL ((volatile uint32_t *)0xA7000000ul)
+#define KERNEL(k) ((volatile uint32_t *)(0xA7000000ul + 0x10000ul * (k)))
+#define TILE   (KERNEL_PE * 8u)
 #define UART   ((volatile uint32_t *)0xFF000000ul)
 #define SCNTR  ((volatile uint32_t *)0xFF140000ul)      // system counter control
 
@@ -27,24 +30,32 @@ static void uart_init(void) {                            // 115200 8N1 from the 
 
 static void release(void) { S->busy = 0; while (S->trip) {} }   // the supervisor clears its own trip
 
-static int run_kernel(void) {
-    clean(pos, sizeof(vec4) * loaded);
-    discard(acc, sizeof(vec4) * loaded);
-    KERNEL[0x18 / 4] = (uint32_t)(uintptr_t)pos; KERNEL[0x1C / 4] = 0;
-    KERNEL[0x24 / 4] = (uint32_t)(uintptr_t)acc; KERNEL[0x28 / 4] = 0;
-    KERNEL[0x30 / 4] = loaded;
+// Every kernel reads all bodies and computes forces on its own share of them, in whole tiles.
+static int run_kernels(void) {
+    const uint32_t n = loaded, tiles = (n + TILE - 1) / TILE;
+    clean(pos, sizeof(vec4) * n);
     union { float f; uint32_t u; } e = {S->eps2}, g = {S->g};
-    KERNEL[0x38 / 4] = e.u; KERNEL[0x40 / 4] = g.u;
+    uint32_t used = 0, first = 0, rc = 0;
+    for (; used < KERNELS && first < n; ++used) {
+        const uint32_t share = TILE * (tiles / KERNELS + (used < tiles % KERNELS)), count = share < n - first ? share : n - first;
+        volatile uint32_t *k = KERNEL(used);
+        k[0x18 / 4] = (uint32_t)(uintptr_t)pos; k[0x1C / 4] = 0;
+        k[0x24 / 4] = (uint32_t)(uintptr_t)acc; k[0x28 / 4] = 0;
+        k[0x30 / 4] = n; k[0x38 / 4] = first; k[0x40 / 4] = count;
+        k[0x48 / 4] = e.u; k[0x50 / 4] = g.u;
+        first += count;
+    }
     barrier();
     const uint64_t t = ticks();
-    KERNEL[0] = 1;
+    for (uint32_t k = 0; k < used; ++k) KERNEL(k)[0] = 1;
     S->busy = ++calls;                                   // the R5F watchdog times this
-    while (!(KERNEL[0] & 2)) if (S->trip) { release(); return ST_WATCHDOG; }
+    for (uint32_t k = 0; k < used; ++k) while (!(KERNEL(k)[0] & 2)) if (S->trip) { release(); return ST_WATCHDOG; }
     kernel_ticks += ticks() - t;
     S->busy = 0;
-    S->kernel_rc = KERNEL[0x10 / 4];
-    discard(acc, sizeof(vec4) * loaded);
-    return S->kernel_rc ? ST_KERNEL_REJECTED : ST_OK;
+    for (uint32_t k = 0; k < used; ++k) rc |= KERNEL(k)[0x10 / 4];
+    S->kernel_rc = rc;
+    discard(acc, sizeof(vec4) * n);                      // drop anything the core read ahead; it never writes this array
+    return rc ? ST_KERNEL_REJECTED : ST_OK;
 }
 
 static int finite4(const vec4 *v) {
@@ -58,31 +69,49 @@ static int load(void) {
     if (n < 1 || n > NMAX) return ST_BAD_INPUT;
     memcpy(pos, (const void *)(uintptr_t)HOST_POS, sizeof(vec4) * n);
     memcpy(vel, (const void *)(uintptr_t)HOST_VEL, sizeof(vec4) * n);
+    discard(acc, sizeof acc);                            // write back start-up zeros before the FPGA owns this array
+    for (uint32_t i = 0; i < n; ++i) vel[i].w = 0;
     for (uint32_t i = 0; i < n; ++i) if (!finite4(&pos[i]) || !finite4(&vel[i]) || pos[i].w < 0) return ST_BAD_INPUT;
     loaded = n; S->bodies = n; S->total_steps = 0;
-    const int rc = run_kernel();
+    const int rc = run_kernels();
     if (rc) loaded = 0;
     return rc;
 }
-static int step(uint32_t steps, float dt) {              // kick-drift-kick, as in engine/physics/gravity.js
-    const float h = 0.5f * dt;
+// Kick-drift-kick, as in engine/physics/gravity.js. Between two steps of one command the closing and opening
+// half kicks use the same accelerations, so they are applied together. The unused lanes hold acc.w = vel.w = 0,
+// which leaves the masses in pos.w unchanged.
+static void kick(float h) {
+    const float32x4_t H = vdupq_n_f32(h);
+    for (uint32_t i = 0; i < loaded; ++i) { float *v = &vel[i].x; vst1q_f32(v, vfmaq_f32(vld1q_f32(v), vld1q_f32(&acc[i].x), H)); }
+}
+static void kick_drift(float h, float dt) {
+    const float32x4_t H = vdupq_n_f32(h), D = vdupq_n_f32(dt);
+    for (uint32_t i = 0; i < loaded; ++i) {
+        float *v = &vel[i].x, *p = &pos[i].x;
+        const float32x4_t u = vfmaq_f32(vld1q_f32(v), vld1q_f32(&acc[i].x), H);
+        vst1q_f32(v, u); vst1q_f32(p, vfmaq_f32(vld1q_f32(p), u, D));
+    }
+}
+static int step(uint32_t steps, float dt) {
     if (!loaded) return ST_NOT_LOADED;
     for (uint32_t s = 0; s < steps; ++s) {
-        for (uint32_t i = 0; i < loaded; ++i) {
-            vel[i].x += acc[i].x * h; vel[i].y += acc[i].y * h; vel[i].z += acc[i].z * h;
-            pos[i].x += vel[i].x * dt; pos[i].y += vel[i].y * dt; pos[i].z += vel[i].z * dt;
-        }
-        const int rc = run_kernel();
+        kick_drift(s ? dt : 0.5f * dt, dt);
+        const int rc = run_kernels();
         if (rc) { loaded = 0; return rc; }
-        for (uint32_t i = 0; i < loaded; ++i) { vel[i].x += acc[i].x * h; vel[i].y += acc[i].y * h; vel[i].z += acc[i].z * h; }
         S->core[CORE_A72_0].beat++; S->total_steps++;
     }
+    kick(0.5f * dt);
     return ST_OK;
 }
-static void publish(void) {
-    memcpy((void *)(uintptr_t)HOST_POS, pos, sizeof(vec4) * loaded);
-    memcpy((void *)(uintptr_t)HOST_VEL, vel, sizeof(vec4) * loaded);
-    memcpy((void *)(uintptr_t)HOST_ACC, acc, sizeof(vec4) * loaded);
+// A step writes the bank that is not in use, so the network can still send the previous snapshot meanwhile.
+// The host starts step k + 2 only after it has all of snapshot k.
+static void publish(int swap, int forces) {
+    const uint32_t bank = swap ? S->front ^ 1 : 0;
+    memcpy((void *)(uintptr_t)(HOST_POS + BANK * bank), pos, sizeof(vec4) * loaded);
+    memcpy((void *)(uintptr_t)(HOST_VEL + BANK * bank), vel, sizeof(vec4) * loaded);
+    if (forces) memcpy((void *)(uintptr_t)HOST_ACC, acc, sizeof(vec4) * loaded);
+    barrier();
+    S->front = bank;
     barrier();
 }
 
@@ -91,6 +120,7 @@ int main(void) {
     if (!(SCNTR[0] & 1)) SCNTR[0] = 1;
     memset((void *)(uintptr_t)SHARED_BASE, 0, sizeof(shared_t));   // DDR4 holds noise after power-up
     S->tick_hz = 100000000u;                             // nominal; the host checks it against wall time
+    S->pipelines = KERNELS * KERNEL_PE; S->kernels = KERNELS; S->mhz = KERNEL_MHZ; S->nmax = NMAX;
     S->core[CORE_A72_0].id = midr();
     barrier();
     S->core[CORE_A72_0].alive = MAGIC;                   // releases the other cores
@@ -111,6 +141,7 @@ int main(void) {
         case CMD_STEP: rc = step(S->steps, S->dt); break;
         case CMD_AUDIT:
             rc = loaded ? ST_OK : ST_NOT_LOADED;
+            if (!rc) publish(0, 1);
             if (!rc) { const uint32_t r = S->audit_req + 1; S->audit_req = r; while (S->audit_done != r && !S->core[CORE_A72_1].fault) S->core[CORE_A72_0].beat++; }
             break;
         case CMD_WATCHDOG_TEST:                          // claim to be busy without starting the kernel
@@ -118,7 +149,7 @@ int main(void) {
             release(); rc = ST_WATCHDOG; break;
         }
         S->total_ticks = ticks() - t; S->kernel_ticks = kernel_ticks; S->kernel_calls = calls - before;
-        if (loaded && S->cmd != CMD_AUDIT) publish();
+        if (loaded && S->cmd != CMD_AUDIT) publish(S->cmd == CMD_STEP, S->cmd == CMD_LOAD);
         S->status = (uint32_t)rc;
         barrier();
         S->done = seq;
