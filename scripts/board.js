@@ -28,7 +28,7 @@ export class Board {
     b.sock.on('close', () => { b.closed = true; for (const w of b.waiting.splice(0)) w.no(new Error('JTAG bridge closed')); });
     b.sock.on('error', () => {});
     await new Promise(r => b.sock.once('connect', r));
-    try { b.seq = (await b.state()).seq; } catch (e) { b.close(); throw e; }
+    try { await b.state(); } catch (e) { b.close(); throw e; }
     return b;
   }
   #ask(line) { if (this.closed) return Promise.reject(new Error('JTAG bridge closed')); return new Promise((ok, no) => { this.waiting.push({ ok, no }); this.sock.write(line + '\n'); }); }
@@ -50,13 +50,13 @@ export class Board {
   command(cmd, { n = 0, steps = 0, eps = 0, G = 0, dt = 0 } = {}, timeout = 60000) {
     const run = async () => {
       const a = new ArrayBuffer(28), u = new Uint32Array(a), f = new Float32Array(a);
-      u.set([this.seq, cmd, n, steps]); f.set([eps * eps, G, dt], 4);
+      u.set([0, cmd, n, steps]); f.set([eps * eps, G, dt], 4);
       await this.write(BASE + 4, new Uint32Array(a, 4));
-      this.seq = (this.seq + 1) >>> 0; await this.write(BASE, Uint32Array.of(this.seq));
+      const seq = ((await this.state()).seq + 1) >>> 0; await this.write(BASE, Uint32Array.of(seq));   // another client may have used the board
       for (const end = Date.now() + timeout; ;) {
         const s = await this.state(), dead = s.cores.find(c => c.fault);
         if (dead) throw new Error(`${dead.name} faulted at ${dead.faultPc}`);
-        if (s.done === this.seq) return s;
+        if (s.done === seq) return s;
         if (Date.now() > end) throw new Error('the board did not finish in time');
       }
     };

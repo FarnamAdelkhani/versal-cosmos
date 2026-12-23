@@ -1,6 +1,6 @@
 # Architecture
 
-COSMOS has two halves that share one definition of the physics: a browser application that simulates and renders on the desktop, and a force kernel for the programmable logic of the AMD Versal VMK180. They are **not connected yet**. The kernel is verified in simulation; no host link or board image exists.
+COSMOS has two halves that share one definition of the physics: a browser application that simulates and renders on the desktop, and a force kernel for the programmable logic of the AMD Versal VMK180. They connect over JTAG: the app can hand a scenario to the board and display what comes back. The board side is described in [Running on the VMK180](board.md).
 
 ```mermaid
 flowchart LR
@@ -30,12 +30,14 @@ flowchart LR
 | [`app`](../app) | Page, controls, main loop |
 | [`hardware/hls`](../hardware/hls) | Synthesizable kernel and its generated table |
 | [`hardware/testbench`](../hardware/testbench) | Testbench, golden vectors, precision study |
+| [`hardware/board`](../hardware/board) | VMK180 design, programs for the four Arm cores, loader and on-board tests |
+| [`scripts/board.js`](../scripts/board.js) | JTAG host link used by the app and the tests |
 | [`hardware/scripts`](../hardware/scripts) | HLS and implementation flow, report collection |
 | [`benchmarks`](../benchmarks) | Measurements, cycle model, chart |
 
 ## Conventions
 
-A body is four values: x, y, z and mass. The same layout is used for the JavaScript arrays, the WebGPU buffers and the kernel's 128-bit AXI beat, so a future host link needs no conversion. Accelerations are four values as well. The desktop backends put the potential in the fourth; the kernel writes zero.
+A body is four values: x, y, z and mass. The same layout is used for the JavaScript arrays, the WebGPU buffers and the kernel's 128-bit AXI beat, so the host link needs no conversion. Accelerations are four values as well. The desktop backends put the potential in the fourth; the kernel writes zero.
 
 Each GPU step is one compute pass: kick and drift, forces, kick. Positions stay on the GPU and the renderer reads the same buffers. About once a second the state is copied back to compute energy and momentum in FP64.
 

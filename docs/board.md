@@ -39,6 +39,29 @@ In the app, choose **VMK180 FPGA** under Compute. **Audit forces** asks the seco
 
 Loading resets the board and is temporary: it never writes flash, and a power cycle restores the previous boot image. It needs an AMD `hw_server` listening on port 3121. A serial terminal on the board's first UART at 115200 baud shows each core starting and each command.
 
+## Measured results
+
+One VMK180, 16 pipelines, 22 December 2026. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
+
+| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+|---:|---:|---:|---:|---:|
+| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
+| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+
+- **Timing:** the complete design meets 250 MHz, with 0.282 ns setup and 0.010 ns hold slack.
+- **Size:** 240 DSP58, 8 UltraRAM, 32 block RAM, 16,455 LUT and 43,512 registers, including the AMD base design.
+- **Forces:** all seven golden vectors match FP64 within the simulation tolerance; the largest error is 6.5e-7.
+- **Audit at 8,192 bodies:** 1.07e-5 RMS relative to each body's own acceleration, the same as software emulation of FP32 accumulation.
+- **Orbits:** after 1,000 steps at 1,024 bodies, energy drift is 1.3e-4 and momentum drift 7e-7.
+- **Overhead:** integration on the A72 adds 0.7% to 3% per step from 4,096 bodies up.
+- **Watchdog:** stops a stalled run after 2.00 s, and the next command works.
+- **In the app:** 4,096 bodies at about 120 steps per second and 60 frames per second.
+
+The NEON figure is one A72 core running a straightforward vector loop, not a tuned library.
+
 ## How it fits together
 
 The host writes a command to a small shared block in DDR4 at `0x40000000`, with its sequence number last. The layout is defined once in [`shared.h`](../hardware/board/sw/shared.h) and mirrored in [`board.js`](../scripts/board.js). This region is uncached on every core, so no cache maintenance is needed between processors. The A72 keeps its working copy of the bodies in cached memory and flushes it around each kernel run.
@@ -47,6 +70,6 @@ The page asks for a batch of steps, waits, and eases between the snapshots that 
 
 ## Limits
 
-- **JTAG is the bottleneck.** Moving 16,384 bodies' positions takes about a third of a second.
+- **JTAG is the bottleneck.** Reading the positions of 16,384 bodies takes about 0.2 s.
 - **A watchdog stop needs a reload** if the kernel itself has hung, because the image has no separate kernel reset.
 - **Memory contents are not protected** between cores. This is a demonstrator, not a safety design.

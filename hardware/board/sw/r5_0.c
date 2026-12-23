@@ -12,11 +12,12 @@ int main(void) {
     for (;;) {
         const uint32_t now = cycles(), busy = S->busy;
         if (busy != watching) {
+            const uint32_t held = now - started;          // the run that just ended
+            if (watching && held <= LIMIT && held > longest && !S->trip) S->longest_busy_cycles = longest = held;
             watching = busy; started = now;
             if (!busy && S->trip) { barrier(); S->trip = 0; }
         } else if (busy) {
             const uint32_t held = now - started;
-            if (held > longest && held <= LIMIT) S->longest_busy_cycles = longest = held;
             if (held > LIMIT && !S->trip) { S->trips++; barrier(); S->trip = 1; }
         }
         if (now - blink > 150000000u) {                 // a quarter second; a lit LED toggles only if its core moved

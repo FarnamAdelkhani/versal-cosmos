@@ -2,7 +2,7 @@
 
 The kernel computes softened gravitational acceleration for up to 16,384 bodies. It targets the XCVM1802 on the VMK180, which has no AI Engines, so all arithmetic runs in DSP58 blocks and logic.
 
-**Status:** synthesized at 4 to 64 pipelines, verified by RTL co-simulation at 4, and routed out of context at 16, where it meets 250 MHz. It has not run on a board. There is no block design, NoC and DDR connection, driver or host link yet.
+**Status:** the 16-pipeline kernel runs on a VMK180 at 250 MHz and passes every on-board check. See [Running on the VMK180](board.md). It is synthesized at 4 to 64 pipelines, co-simulated at 4 and 64, and routed on its own at 16 and 64.
 
 ## Data flow
 
@@ -47,6 +47,8 @@ Measured in software on a body set with one dominant attractor, against extended
 | Table, FP32 totals in blocks of 256 | 3.2e-7 | 1.4e-6 |
 | Table, FP64 total | 5.8e-8 | 2.4e-7 |
 
+On the board, the second A72 measured the same RMS error as software emulation of a single FP32 total, to within 0.2%, at 1,024, 4,096 and 8,192 bodies.
+
 The table adds no measurable error. The single FP32 total dominates, and block summation would cut it about eightfold for one extra adder per axis. That is the next kernel change on the [roadmap](roadmap.md).
 
 ## Resources
@@ -64,8 +66,9 @@ The table adds no measurable error. The single FP32 total dominates, and block s
 | Pipelines | Target | Setup slack | Hold slack | DSP58 | LUT | FF | BRAM18 | UltraRAM |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 16 | 250 MHz, met | 0.399 ns | 0.003 ns | 240 | 9,610 | 34,133 | 60 | 8 |
+| 64 | 250 MHz, met | 0.318 ns | 0.011 ns | 960 | 31,150 | 130,005 | 204 | 8 |
 
-*Vivado results after routing, for the kernel alone (out of context). A full board design will be harder to close. Only the sizes listed here have been routed.*
+*Vivado results after routing, for the kernel alone (out of context). Results for the complete board design are in [the board guide](board.md).*
 
 ## Interface
 

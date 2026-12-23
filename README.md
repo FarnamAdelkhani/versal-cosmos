@@ -11,7 +11,7 @@
 
 COSMOS is a real-time gravitational N-body simulator. On a desktop RTX 4080 SUPER it runs 32,768 bodies at 60 frames and 120 physics steps per second, computing all 1.07 billion pairs at every step. The tidal tails above are not animated or scripted. They come out of the gravity.
 
-The second half of the project is a force kernel written for FPGA fabric. It is verified in RTL simulation, and the 16-pipeline version meets timing at 250 MHz after routing, but **it has not run on a board yet**, and the app does not need one.
+It also runs on real hardware. On an AMD VMK180, a 16-pipeline gravity kernel in the FPGA fabric computes the forces while all four Arm cores integrate, audit and supervise, and the same app shows the result. The board is optional.
 
 ## Run it
 
@@ -49,6 +49,26 @@ The app shows live energy and momentum drift so you can judge a run yourself. In
 
 There is no gas, dark matter or relativity, and each body stands for many stars. The faint background stars are decoration. [More on the physics, tests and tolerances](docs/physics.md).
 
+## On the VMK180
+
+![The app driven by a VMK180, listing what the fabric and each processor are doing](assets/screenshots/board.jpg)
+
+Every star above was moved by the board. The fabric computes gravity, one Cortex-A72 integrates the orbits, the other checks the forces in double precision, one Cortex-R5F runs a watchdog, and the other tracks energy and momentum.
+
+Measured on the board with 16 pipelines at 250 MHz:
+
+| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+|---:|---:|---:|---:|---:|
+| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
+| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+
+The fabric is about 44 times faster than one A72 core running a NEON loop at 8,192 bodies. A desktop RTX 4080 SUPER is about 18 times faster than the fabric at that size. All 29 [on-board checks](hardware/board/validate.js) pass, covering forces, orbits, energy, input rejection and the watchdog. The link is JTAG, so the page receives about three snapshots a second and eases between them.
+
+[Build it and run it on your board](docs/board.md).
+
 ## The FPGA kernel
 
 The kernel runs many pipelines side by side, 4 to 64 in the builds below, each finishing one body-to-body interaction per clock. Three ideas make it work:
@@ -70,22 +90,23 @@ The kernel runs many pipelines side by side, 4 to 64 in the builds below, each f
 | Pipelines | Target | Setup slack | Hold slack | DSP58 | LUT | FF | BRAM18 | UltraRAM |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 16 | 250 MHz, met | 0.399 ns | 0.003 ns | 240 | 9,610 | 34,133 | 60 | 8 |
+| 64 | 250 MHz, met | 0.318 ns | 0.011 ns | 960 | 31,150 | 130,005 | 204 | 8 |
 
-*Vivado results after routing, for the kernel alone (out of context). A full board design will be harder to close. Only the sizes listed here have been routed.*
+*Vivado results after routing, for the kernel alone (out of context). The complete 16-pipeline board design also meets 250 MHz, with 0.282 ns setup and 0.010 ns hold slack.*
 
-If 64 pipelines reach 250 MHz on a board, which is not yet shown, the cycle model projects 231 updates per second at 8,192 bodies and 59 at 16,384. A desktop RTX 4080 SUPER is faster from about 2,000 bodies up. [Kernel design and build guide](docs/fpga.md).
+Sixty-four pipelines have not run on a board yet. The cycle model, corrected with the board measurements, projects 215 updates per second at 8,192 bodies and 57 at 16,384. [Kernel design and build guide](docs/fpga.md).
 
 ## Performance
 
 ![Force evaluations per second against body count for GPU, CPU and projected FPGA](assets/performance.svg)
 
-GPU and CPU lines are measured. The FPGA line is a projection. [Method, data and feasibility at each size](docs/performance.md).
+Solid lines are measured. The dashed line is a projection. [Method, data and feasibility at each size](docs/performance.md).
 
 ## Tests
 
 ```sh
 npm test                 # physics: orbits, conservation, edge cases, every scenario
-npm run test:browser     # GPU against the reference, and the live app
+npm run test:browser     # GPU against the reference, the live app, and board mode with a stand-in
 cmake -S . -B build/native && cmake --build build/native && ctest --test-dir build/native    # FPGA kernel in plain C++
 ```
 
@@ -93,9 +114,10 @@ cmake -S . -B build/native && cmake --build build/native && ctest --test-dir bui
 
 - Developed and tested on one Windows machine with an NVIDIA GPU. Other systems should work but are untested.
 - WebGPU is required, even for the CPU backends, because it draws the scene.
-- The FPGA kernel is not connected to the app and has no board design or driver. That is [next on the roadmap](docs/roadmap.md).
+- The board has been tested on one VMK180 with 16 pipelines. The JTAG link limits how often the display updates, not how fast the board computes.
+- Loading the board is temporary and never writes flash.
 
-[Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/architecture.md) · [Board guide](docs/board.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

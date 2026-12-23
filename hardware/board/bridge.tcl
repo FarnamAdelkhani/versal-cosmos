@@ -18,6 +18,10 @@ proc accept {ch host port} { fconfigure $ch -buffering line -translation lf; fil
 if {[catch {
     connect -url tcp:127.0.0.1:3121
     after 1000
+    # Run the cable at 30 MHz while connected; it doubles throughput. Restored on exit.
+    jtag targets -set -filter {level == 0}
+    set was [jtag frequency]
+    catch {jtag frequency 30000000}
     set f {name =~ "*xcvm1802*"}
     if {[llength [targets -target-properties -filter $f]] != 1} {error "Expected exactly one XCVM1802"}
     targets -set -filter $f
@@ -25,6 +29,7 @@ if {[catch {
     puts "PORT [lindex [fconfigure $s -sockname] 2]"
     flush stdout
     vwait ::done
+    catch {jtag targets -set -filter {level == 0}; jtag frequency $was}
     disconnect
 } why]} {puts "FATAL $why"; flush stdout; exit 1}
 exit 0

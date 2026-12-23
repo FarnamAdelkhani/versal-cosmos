@@ -20,7 +20,7 @@ nav button:hover { color: var(--ink); } nav button[aria-current=true] { color: v
 #controls output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 #tools p { color: var(--dim); margin-top: 6px; } #tools { border-top: 1px solid var(--line); padding-top: 9px; }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-select, .row button, dialog button { font: inherit; color: var(--ink); background: rgb(8 13 26 / .62); border: 1px solid var(--line); border-radius: 3px; padding: 4px 7px; min-width: 0; cursor: pointer; }
+select, .row button, dialog button, #board button { font: inherit; color: var(--ink); background: rgb(8 13 26 / .62); border: 1px solid var(--line); border-radius: 3px; padding: 4px 7px; min-width: 0; cursor: pointer; }
 select { grid-column: 2 / -1; width: 100%; } select option { background: #0a1020; }
 .row button { padding: 5px 2px; } .row button:hover, select:hover { border-color: rgb(160 190 240 / .5); }
 :focus-visible { outline: 1px solid var(--hot) !important; outline-offset: 2px; } canvas:focus-visible { outline: none !important; }
@@ -30,9 +30,9 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 9px; height: 
 input[type=range]::-moz-range-track { height: 1px; background: rgb(150 175 220 / .45); }
 input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--ink); }
 footer { left: 32px; right: 32px; bottom: 22px; display: flex; flex-wrap: wrap; gap: 4px 26px; color: var(--dim); font-size: 12px; }
-#board { left: 32px; bottom: 84px; color: var(--dim); font-size: 12px; }
+#board { right: 32px; bottom: 64px; width: 400px; color: var(--dim); font-size: 12px; }
 #board p { margin: 0 0 3px; font-variant-numeric: tabular-nums; }
-#board b { display: inline-block; width: 104px; font-weight: 500; color: var(--ink); }
+#board b { display: inline-block; width: 100px; font-weight: 500; color: var(--ink); }
 #board button { margin-top: 6px; }
 footer b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 6px; }
 dialog { margin: auto; color: var(--ink); background: #070b16; border: 1px solid var(--line); border-radius: 4px; padding: 24px 28px; max-width: 340px; }

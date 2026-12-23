@@ -7,7 +7,7 @@ import { createScenario } from '../../engine/scenarios/scenarios.js';
 import { directForces, leapfrog, diagnostics } from '../../engine/physics/gravity.js';
 
 const pe = +process.argv[2]; if (!pe) throw new Error('Give the number of pipelines in the loaded image');
-const MHZ = 250, checks = [], out = { board: 'VMK180 (XCVM1802)', pe, kernel_mhz: MHZ, date: new Date().toISOString().slice(0, 10) };
+const MHZ = 250, checks = [], out = { board: 'VMK180 (XCVM1802)', pe, kernel_mhz: MHZ, date: new Date().toLocaleDateString('sv') };
 const check = (name, ok, detail) => { checks.push({ name, pass: !!ok, detail }); console.log(ok ? 'PASS' : 'FAIL', name + ':', detail); };
 const model = n => { const tile = pe * 8, t = Math.ceil(n / tile); return n + t * (tile + n * 8 + 26) + 2 * n + t * 17; };   // benchmarks/model.py
 const MEMORY = 9.57;                                     // extra cycles per body, fitted to the 16-pipeline board run; the ideal model omits DDR4

@@ -9,6 +9,7 @@ data = json.loads((root / "benchmarks/results.json").read_text())["results"]
 board = json.loads((root / "hardware/board/results.json").read_text())
 best = max(board.values(), key=lambda b: b["pe"])      # largest image that has run on the board
 measured = [(r["bodies"], 1000 / r["kernel_ms"]) for r in best["kernel"] if r["bodies"] >= 1024]
+# The projection adds the 9.57 clocks per body measured on the board to the ideal model.
 projected = best["pe"] < 64
 get = lambda b: [(r["n"], 1000 / r["ms_per_force_eval"]) for r in data if r["backend"] == b]
 W, H, L, R, T, B = 1000, 520, 78, 215, 84, 62
@@ -29,7 +30,7 @@ s.append(f'<text x="{(L + W - R) / 2}" y="{H - 14}" fill="#9c9c9c" font-size="12
 s.append(f'<path d="M{L} {py(60):.1f}H{W - R}" stroke="#9c9c9c"/><text x="{W - R + 12}" y="{py(60) + 4:.1f}" fill="#9c9c9c" font-size="12.5">60 per second</text>')
 series = [("GPU, exact", "#338ced", get("webgpu-exact-fp32"), "", (12, 14)),
           (f"VMK180, {best['pe']} pipelines", "#e76624", measured, "", (12, 5)),
-          *([("VMK180, 64 pipelines (projected)", "#e76624", [(n, rate(n, 64, 250)) for n in (1024, 2048, 4096, 8192, 16384)], "7 5", (12, 22))] if projected else []),
+          *([("VMK180, 64 pipelines (projected)", "#e76624", [(n, 1 / (1 / rate(n, 64, 250) + 9.57 * n / 250e6)) for n in (1024, 2048, 4096, 8192, 16384)], "7 5", (12, 22))] if projected else []),
           ("CPU, Barnes-Hut (approximate)", "#00a888", get("cpu-barnes-hut-0.6"), "", (12, 5)),
           ("CPU, exact", "#d28e05", get("cpu-exact-fp64"), "", (-14, 18))]
 for name, colour, pts, dash, (dx, dy) in series:

@@ -98,7 +98,7 @@ function boardShow() {                                   // returns true when ne
 function cores() {
   const s = board?.state, sci = x => x.toExponential(1); $('board').hidden = !s; if (!s) return;
   const T = s.telemetry, A = s.audit, rows = [
-    ['FPGA fabric', board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${si(gpu.n ** 2 / board.kernelMs * 1e3)}interactions/s` : 'force kernel ready'],
+    ['FPGA fabric', board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
     ['Cortex-A72 #0', `orbit integration, step ${s.totalSteps.toLocaleString('en')}`],
     ['Cortex-A72 #1', board.auditing ? 'FP64 audit running' : board.audit ? `FP64 audit, RMS error ${sci(A.rms)}, NEON ${(A.neonTicks / s.tickHz * 1e3).toFixed(1)} ms` : 'FP64 audit on request'],
     ['Cortex-R5F #0', `watchdog, ${s.watchdog.trips} ${s.watchdog.trips === 1 ? 'trip' : 'trips'}, longest run ${(s.watchdog.longestCycles / 6e5).toFixed(2)} ms`],
@@ -128,7 +128,7 @@ async function measure() {
 }
 
 function advance(steps, dtCam) {
-  const e = device.createCommandEncoder(), stamp = stamps && !timing && S.backend !== 'fpga';
+  const e = device.createCommandEncoder(), stamp = stamps && !timing;
   if (steps && S.backend === 'fpga') {
     if (renderer.settings.color === 2) { const p = e.beginComputePass(); gpu.encodeForces(p); p.end(); }   // density for display only
     renderer.record(e);

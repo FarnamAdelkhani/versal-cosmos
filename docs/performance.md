@@ -4,11 +4,11 @@
 
 Three kinds of number appear here, and they are not interchangeable:
 
-- **Measured:** timed on a desktop. Not VMK180 results.
+- **Measured:** timed on a desktop or on a VMK180, as labelled.
 - **Tool report:** from HLS synthesis, co-simulation or Vivado.
 - **Projection:** from the cycle model below.
 
-No FPGA speed has been measured on hardware, and this project makes no claim that the FPGA beats the GPU.
+The desktop GPU is faster than this FPGA build at every size measured on both.
 
 ## Measured on the desktop
 
@@ -27,15 +27,27 @@ Intel Core i9-12900K, GeForce RTX 4080 SUPER, Windows 11, Chrome, 22 December 20
 
 In the live app at 1920 × 1080, 32,768 bodies ran at 60 frames and 120 physics steps per second, with 4.2 ms per step and 0.24 ms to render.
 
+## Measured on the VMK180
+
+Sixteen pipelines at 250 MHz, bodies in DDR4. [Method and other results](board.md#measured-results).
+
+| Bodies | Kernel time | Forces per second | Interactions | One A72 core, NEON FP32 |
+|---:|---:|---:|---:|---:|
+| 1,024 | 0.320 ms | 3,123 | 3.3 G/s | 12.0 ms |
+| 2,048 | 1.163 ms | 860 | 3.6 G/s | |
+| 4,096 | 4.422 ms | 226 | 3.8 G/s | 192.0 ms |
+| 8,192 | 17.23 ms | 58 | 3.9 G/s | 766.8 ms |
+| 16,384 | 68.02 ms | 15 | 4.0 G/s | |
+
 ## FPGA projection
 
 One pipeline completes one interaction per clock, so a full evaluation takes about $N^2/P$ clocks. The complete model includes loading, tile fill, pipeline depth and draining:
 
 $$C = 3N + \lceil N / 8P \rceil\,(8P + 8N + 43)$$
 
-RTL co-simulation with 131 bodies checks the model at 4 pipelines (6,008 modelled, 6,252 simulated, 4% low). The remainder is mostly AXI latency, which matters less as N grows. Real DDR latency is not modelled.
+RTL co-simulation with 131 bodies runs 4% slower than the model at 4 pipelines and 11% slower at 64. On the board, every size from 512 to 16,384 bodies takes about 9.6 extra clocks per body, which the model leaves out. That is 1% at 16,384 bodies with 16 pipelines but would be 4% with 64. The cause has not been traced; memory transfer is the likely one.
 
-Projected updates per second at 250 MHz, one evaluation per update:
+Projected updates per second at 250 MHz from the ideal model, one evaluation per update:
 
 | Bodies | Needed for 60 per second | 4 | 8 | 16 | 32 | 64 pipelines |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -45,9 +57,9 @@ Projected updates per second at 250 MHz, one evaluation per update:
 | 16,384 | 16.11 G/s | 4 | 7 | 15 | 30 | 59 |
 | 32,768 | 64.42 G/s | 1 | 2 | 4 | 7 | 15 |
 
-- **1,024 and 4,096 bodies:** easy. Sixteen pipelines are enough for both.
-- **8,192:** 32 pipelines, with margin. Sixteen just miss.
-- **16,384:** 64 pipelines reach 59 per second at 250 MHz, just short. They need about 256 MHz.
+- **1,024 and 4,096 bodies:** easy. Sixteen pipelines are enough for both, as measured.
+- **8,192:** 32 pipelines, with margin. Sixteen just miss, at 58 per second measured.
+- **16,384:** 64 pipelines reach 59 per second at 250 MHz, just short. They need about 256 MHz, or about 265 MHz with the measured extra clocks.
 - **32,768:** out of reach. It needs 64 billion interactions per second, about four times what 64 pipelines provide, and a larger body cache. A tree or multipole method is the sensible route.
 
 Each interaction takes 21 floating-point operations as built, so 64 pipelines at 250 MHz would perform 16 billion interactions or 336 billion operations per second.

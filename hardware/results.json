@@ -100,6 +100,19 @@
       "FF": 34133,
       "BRAM_18K": 60,
       "URAM": 8
+    },
+    {
+      "pe": 64,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "setup_slack_ns": 0.318,
+      "hold_slack_ns": 0.011,
+      "timing_met": true,
+      "DSP": 960,
+      "LUT": 31150,
+      "FF": 130005,
+      "BRAM_18K": 204,
+      "URAM": 8
     }
   ]
 }
