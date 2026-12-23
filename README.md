@@ -2,6 +2,8 @@
 
 <p align="center"><b>Colliding galaxies in your browser, with every star pulling on every other star.<br>And a gravity accelerator for the AMD Versal VMK180.</b></p>
 
+<p align="center"><a href="https://farnamadelkhani.github.io/versal-cosmos/"><b>▶ Try it live in your browser</b></a></p>
+
 <p align="center">
 <a href="https://github.com/FarnamAdelkhani/versal-cosmos/actions/workflows/ci.yml"><img src="https://github.com/FarnamAdelkhani/versal-cosmos/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache 2.0 license"></a>
@@ -17,9 +19,13 @@ It also runs on real hardware. On an AMD VMK180, a 64-pipeline gravity kernel in
 
 ![A 94-second tour of COSMOS: seven scenarios, color modes, camera, live controls, sandbox, compute options and the VMK180](assets/tour.webp)
 
-The 94-second tour covers the scenarios, color modes, camera, live controls, sandbox, physics readouts, GPU and CPU modes, and the VMK180. It is recorded live from the running app with `npm run video`, with a real board in the last part. [Download it in full quality](https://github.com/FarnamAdelkhani/versal-cosmos/raw/main/assets/tour.mp4) (1080p, 30 MB).
+The 94-second tour covers the scenarios, color modes, camera, live controls, sandbox, physics readouts, GPU and CPU modes, and the VMK180. It is recorded live from the running app with `npm run video`, with a real board in the last part. [Watch it in full quality](https://farnamadelkhani.github.io/versal-cosmos/assets/tour.mp4) (1080p, 30 MB).
 
 ## Run it
+
+The quickest way is the [live version](https://farnamadelkhani.github.io/versal-cosmos/). It runs on your own GPU, with nothing to install. Everything works there except the VMK180, which needs the local server.
+
+To run it yourself:
 
 You need [Node.js](https://nodejs.org) 22 or later and a browser with WebGPU, such as current Chrome or Edge. There is nothing to install or build.
 
