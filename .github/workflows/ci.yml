@@ -1,0 +1,28 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Generated table is current
+        run: python3 scripts/gen_table.py && git diff --exit-code
+  kernel:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        sanitize: ["OFF", "ON"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/native -DCOSMOS_SANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build/native -j
+      - run: ctest --test-dir build/native --output-on-failure

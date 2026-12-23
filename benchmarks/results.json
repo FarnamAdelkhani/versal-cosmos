@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-23T04:16:05.227Z",
+  "platform": {
+    "note": "Desktop measurements. Not VMK180 hardware.",
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+    "gpu_adapter": "nvidia lovelace",
+    "os": "Windows_NT 10.0.26300",
+    "node": "v26.15.0",
+    "cpu_backend": "single-threaded JavaScript"
+  },
+  "scenario": "collision",
+  "timing": "median wall time of one force evaluation",
+  "results": [
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 1024,
+      "ms_per_force_eval": 0.122,
+      "interactions_per_s": 8594885233,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 2048,
+      "ms_per_force_eval": 0.2322,
+      "interactions_per_s": 18059435957,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 4096,
+      "ms_per_force_eval": 0.4637,
+      "interactions_per_s": 36182188723,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 8192,
+      "ms_per_force_eval": 0.9404,
+      "interactions_per_s": 71358290234,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 16384,
+      "ms_per_force_eval": 2.0955,
+      "interactions_per_s": 128103688263,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 32768,
+      "ms_per_force_eval": 4.4,
+      "interactions_per_s": 244032232948,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 65536,
+      "ms_per_force_eval": 15.6,
+      "interactions_per_s": 275318418093,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "webgpu-exact-fp32",
+      "exact": true,
+      "n": 131072,
+      "ms_per_force_eval": 64.4,
+      "interactions_per_s": 266768155130,
+      "samples": 7,
+      "rms_error": null
+    },
+    {
+      "backend": "cpu-exact-fp64",
+      "exact": true,
+      "n": 1024,
+      "ms_per_force_eval": 5.6815,
+      "interactions_per_s": 184559711,
+      "samples": 5,
+      "rms_error": null
+    },
+    {
+      "backend": "cpu-barnes-hut-0.6",
+      "exact": false,
+      "n": 1024,
+      "ms_per_force_eval": 6.5306,
+      "interactions_per_s": 21045539,
+      "samples": 5,
+      "rms_error": 0.004525
+    },
+    {
+      "backend": "cpu-exact-fp64",
+      "exact": true,
+      "n": 2048,
+      "ms_per_force_eval": 21.8867,
+      "interactions_per_s": 191637113,
+      "samples": 5,
+      "rms_error": null
+    },
+    {
+      "backend": "cpu-barnes-hut-0.6",
+      "exact": false,
+      "n": 2048,
+      "ms_per_force_eval": 15.4928,
+      "interactions_per_s": 24066857,
+      "samples": 5,
+      "rms_error": 0.003851
+    },
+    {
+      "backend": "cpu-exact-fp64",
+      "exact": true,
+      "n": 4096,
+      "ms_per_force_eval": 75.324,
+      "interactions_per_s": 222734002,
+      "samples": 5,
+      "rms_error": null
+    },
+    {
+      "backend": "cpu-barnes-hut-0.6",
+      "exact": false,
+      "n": 4096,
+      "ms_per_force_eval": 27.4343,
+      "interactions_per_s": 34390380,
+      "samples": 5,
+      "rms_error": 0.003979
+    },
+    {
+      "backend": "cpu-exact-fp64",
+      "exact": true,
+      "n": 8192,
+      "ms_per_force_eval": 303.7604,
+      "interactions_per_s": 220926967,
+      "samples": 5,
+      "rms_error": null
+    },
+    {
+      "backend": "cpu-barnes-hut-0.6",
+      "exact": false,
+      "n": 8192,
+      "ms_per_force_eval": 92.286,
+      "interactions_per_s": 26753245,
+      "samples": 5,
+      "rms_error": 0.003805
+    },
+    {
+      "backend": "cpu-barnes-hut-0.6",
+      "exact": false,
+      "n": 16384,
+      "ms_per_force_eval": 235.671,
+      "interactions_per_s": 26473249,
+      "samples": 5,
+      "rms_error": 0.003616
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COSMOS</title>
+<meta name="description" content="Real-time gravitational N-body simulation, with a force accelerator for AMD Versal.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Simulation view. Drag to orbit, scroll to zoom."></canvas>
+<div id="ui">
+  <header>
+    <h1>COSMOS</h1>
+    <p id="scene-name"></p>
+    <p id="scene-note"></p>
+  </header>
+  <nav id="scenes" aria-label="Scenarios"></nav>
+  <form id="controls" aria-label="Simulation controls">
+    <div class="row buttons">
+      <button type="button" id="pause">Pause</button><button type="button" id="step">Step</button><button type="button" id="reset">Reset</button>
+    </div>
+    <label>Bodies<select id="count"></select></label>
+    <label>Compute<select id="backend">
+      <option value="webgpu">GPU, exact</option><option value="tree">CPU, Barnes-Hut (approx.)</option><option value="direct">CPU, exact reference</option>
+      <option disabled>VMK180 (no host link yet)</option></select></label>
+    <label>Color<select id="color"><option value="0">Stellar</option><option value="1">Speed</option><option value="2">Density</option><option value="3">Mass</option><option value="4">Origin</option><option value="5">Line of sight</option></select></label>
+    <label>Camera<select id="camera"><option value="cinematic">Cinematic</option><option value="free">Free</option></select></label>
+    <label>Speed<input type="range" id="speed" min="0.1" max="4" step="0.1" value="1"><output></output></label>
+    <label>Gravity<input type="range" id="G" min="0" max="3" step="0.05" value="1"><output></output></label>
+    <label>Softening<input type="range" id="eps" min="0.05" max="1.5" step="0.01" value="0.3"><output></output></label>
+    <label>Trails<input type="range" id="trails" min="0" max="3" step="0.1" value="1"><output></output></label>
+    <label>Bloom<input type="range" id="bloom" min="0" max="2.5" step="0.05" value="0.8"><output></output></label>
+    <div id="tools" hidden>
+      <label>Place<select id="object"><option value="attractor">Attractor</option><option value="galaxy">Small galaxy</option><option value="cloud">Star cloud</option><option value="star">Heavy star</option></select></label>
+      <p>Shift-click to place, shift-drag to throw.</p>
+    </div>
+    <div class="row buttons"><button type="button" id="shot">Save image</button><button type="button" id="full">Fullscreen</button><button type="button" id="help">Keys</button></div>
+  </form>
+  <footer id="telemetry" aria-label="Telemetry"></footer>
+</div>
+<dialog id="keys">
+  <h2>Keys</h2>
+  <dl>
+    <dt>Drag</dt><dd>Orbit</dd><dt>Right-drag</dt><dd>Pan</dd><dt>Scroll</dt><dd>Zoom</dd>
+    <dt>1 to 7</dt><dd>Choose scenario</dd><dt>Space</dt><dd>Pause or resume</dd><dt>.</dt><dd>Single step</dd><dt>R</dt><dd>Reset</dd>
+    <dt>C</dt><dd>Camera mode</dd><dt>V</dt><dd>Color mode</dd><dt>H</dt><dd>Hide interface</dd><dt>F</dt><dd>Fullscreen</dd><dt>S</dt><dd>Save image</dd>
+  </dl>
+  <p>Background stars are decoration. Everything else you see is a simulated body, its trail, or its glow.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<div id="message" role="alert" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

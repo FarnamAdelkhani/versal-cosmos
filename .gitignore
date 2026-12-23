@@ -1,0 +1,14 @@
+/build/
+node_modules/
+.Xil/
+*.jou
+*.log
+*.str
+*.xpr
+*.xsa
+*.pdi
+*.dcp
+*.rpt
+*.exe
+__pycache__/
+/vivado_featurestore.json

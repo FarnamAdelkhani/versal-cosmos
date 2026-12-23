@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 150" role="img" aria-label="COSMOS">
+<title>COSMOS</title>
+<defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffc58a"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient></defs>
+<rect width="760" height="150" rx="6" fill="#03050c"/>
+<g fill="none" stroke-width="3.2" stroke-linecap="round">
+<g stroke="#e8edf8"><path d="M112 51a30 30 0 1 0 0 48"/><path d="M330 53c-8-10-42-11-42 8 0 20 44 9 44 30 0 19-38 19-47 6"/><path d="M388 104V46l29 36 29-36v58"/><path d="M660 53c-8-10-42-11-42 8 0 20 44 9 44 30 0 19-38 19-47 6"/><circle cx="532" cy="75" r="30"/></g>
+<path stroke="#ffb070" d="M203 45a30 30 0 0 1 24 42"/><path stroke="#5b9bff" d="M197 105a30 30 0 0 1-24-42"/>
+</g>
+<circle cx="200" cy="75" r="19" fill="url(#g)"/><circle cx="229" cy="83" r="3" fill="#ffd9b5"/><circle cx="171" cy="67" r="3" fill="#a9c9ff"/>
+</svg>

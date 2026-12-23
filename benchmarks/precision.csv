@@ -1,0 +1,13 @@
+n,design,rms_relative_error,max_relative_error
+1024,table + FP32 accumulate (built),6.79e-07,1.95e-06
+1024,sqrt/div + FP32 accumulate,6.79e-07,1.95e-06
+1024,table + 256-term FP32 blocks,3.02e-07,9.25e-07
+1024,table + FP64 accumulate,6.11e-08,2.14e-07
+4096,table + FP32 accumulate (built),1.46e-06,1.07e-05
+4096,sqrt/div + FP32 accumulate,1.45e-06,1.07e-05
+4096,table + 256-term FP32 blocks,2.89e-07,1.24e-06
+4096,table + FP64 accumulate,5.91e-08,2.30e-07
+16384,table + FP32 accumulate (built),2.67e-06,8.64e-06
+16384,sqrt/div + FP32 accumulate,2.67e-06,8.71e-06
+16384,table + 256-term FP32 blocks,3.21e-07,1.43e-06
+16384,table + FP64 accumulate,5.75e-08,2.38e-07

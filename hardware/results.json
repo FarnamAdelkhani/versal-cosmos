@@ -1,0 +1,97 @@
+{
+  "part": "xcvm1802-vsva2197-2MP-e-S",
+  "tool": "Vitis/Vivado 2026.2",
+  "synthesis_estimates": [
+    {
+      "pe": 4,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 24,
+      "DSP": 60,
+      "FF": 19653,
+      "LUT": 9777,
+      "URAM": 8
+    },
+    {
+      "pe": 8,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 36,
+      "DSP": 120,
+      "FF": 33806,
+      "LUT": 13494,
+      "URAM": 8
+    },
+    {
+      "pe": 16,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 60,
+      "DSP": 240,
+      "FF": 66310,
+      "LUT": 22163,
+      "URAM": 8
+    },
+    {
+      "pe": 16,
+      "inverse_cube": "sqrt+divide",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 12,
+      "DSP": 192,
+      "FF": 48608,
+      "LUT": 40135,
+      "URAM": 8
+    },
+    {
+      "pe": 32,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 108,
+      "DSP": 480,
+      "FF": 128536,
+      "LUT": 38011,
+      "URAM": 8
+    },
+    {
+      "pe": 64,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "estimated_mhz": 321.6,
+      "BRAM_18K": 204,
+      "DSP": 960,
+      "FF": 245856,
+      "LUT": 66783,
+      "URAM": 8
+    }
+  ],
+  "cosimulation": [
+    {
+      "pe": 4,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "status": "Pass",
+      "max_latency_cycles": 6252,
+      "workload": "131 bodies"
+    }
+  ],
+  "implementation_out_of_context": [
+    {
+      "pe": 16,
+      "inverse_cube": "table",
+      "target_mhz": 250,
+      "setup_slack_ns": 0.399,
+      "hold_slack_ns": 0.003,
+      "timing_met": true,
+      "DSP": 240,
+      "LUT": 9610,
+      "FF": 34133,
+      "BRAM_18K": 60,
+      "URAM": 8
+    }
+  ]
+}
