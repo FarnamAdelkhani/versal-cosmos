@@ -576,5 +576,349 @@
     "detail": "next load succeeded"
    }
   ]
+ },
+ "pe256": {
+  "board": "VMK180 (XCVM1802)",
+  "date": "2026-12-23",
+  "link": "Ethernet",
+  "pe": 256,
+  "kernels": 4,
+  "kernel_mhz": 300,
+  "kernel": [
+   {
+    "bodies": 512,
+    "kernel_ms": 0.021,
+    "cycles": 6293,
+    "model_cycles": 6401,
+    "step_ms": 0.0287,
+    "ginteractions_per_s": 12.5
+   },
+   {
+    "bodies": 1024,
+    "kernel_ms": 0.0391,
+    "cycles": 11743,
+    "model_cycles": 11521,
+    "step_ms": 0.0532,
+    "ginteractions_per_s": 26.79
+   },
+   {
+    "bodies": 2048,
+    "kernel_ms": 0.0741,
+    "cycles": 22242,
+    "model_cycles": 21761,
+    "step_ms": 0.1029,
+    "ginteractions_per_s": 56.57
+   },
+   {
+    "bodies": 4096,
+    "kernel_ms": 0.2555,
+    "cycles": 76648,
+    "model_cycles": 76170,
+    "step_ms": 0.3082,
+    "ginteractions_per_s": 65.67
+   },
+   {
+    "bodies": 8192,
+    "kernel_ms": 0.9457,
+    "cycles": 283712,
+    "model_cycles": 283292,
+    "step_ms": 1.0469,
+    "ginteractions_per_s": 70.96
+   },
+   {
+    "bodies": 16384,
+    "kernel_ms": 3.6357,
+    "cycles": 1090699,
+    "model_cycles": 1090752,
+    "step_ms": 3.8346,
+    "ginteractions_per_s": 73.83
+   },
+   {
+    "bodies": 32768,
+    "kernel_ms": 14.26,
+    "cycles": 4278009,
+    "model_cycles": 4278536,
+    "step_ms": 14.6796,
+    "ginteractions_per_s": 75.3
+   },
+   {
+    "bodies": 65536,
+    "kernel_ms": 56.4237,
+    "cycles": 16927101,
+    "model_cycles": 16945560,
+    "step_ms": 57.3778,
+    "ginteractions_per_s": 76.12
+   }
+  ],
+  "audit": [
+   {
+    "bodies": 1024,
+    "audited": 1024,
+    "max_error": 0.0000014360708062974499,
+    "rms_error": 3.1397726251465095e-7,
+    "emulated_rms_error": 3.1414347463123355e-7,
+    "neon_rms_error": 2.962579954714384e-7,
+    "neon_fp32_ms": 12.045,
+    "fp64_ms": 36.334
+   },
+   {
+    "bodies": 4096,
+    "audited": 4096,
+    "max_error": 0.000001083199055202105,
+    "rms_error": 2.698005388065287e-7,
+    "emulated_rms_error": 2.6715484604407855e-7,
+    "neon_rms_error": 8.593209645920777e-7,
+    "neon_fp32_ms": 192.144,
+    "fp64_ms": 591.022
+   },
+   {
+    "bodies": 8192,
+    "audited": 8192,
+    "max_error": 0.0000013432739952787788,
+    "rms_error": 3.0216226001012987e-7,
+    "emulated_rms_error": 3.0014977485104944e-7,
+    "neon_rms_error": 0.000002583673248092033,
+    "neon_fp32_ms": 767.912,
+    "fp64_ms": 2363.636
+   },
+   {
+    "bodies": 65536,
+    "audited": 1024,
+    "max_error": 0.0000030790510579982276,
+    "rms_error": 4.5134394738558797e-7,
+    "emulated_rms_error": 4.5416452016465603e-7,
+    "neon_rms_error": 0.00003696485162351065,
+    "neon_fp32_ms": 48794.991,
+    "fp64_ms": 151398.895
+   }
+  ],
+  "clock_check": {
+   "board_ms": 3132.5,
+   "host_ms": 3132.8
+  },
+  "integration": {
+   "bodies": 1024,
+   "steps": 1000,
+   "energy_drift": 0.00012721160348561078,
+   "momentum_drift": 9.927654207288745e-8
+  },
+  "r5_diagnostics_ms": 1.906,
+  "ethernet": {
+   "round_trip_ms": 0.106,
+   "steps": [
+    {
+     "bodies": 1024,
+     "step_and_snapshot_ms": 0.519,
+     "board_ms": 0.058
+    },
+    {
+     "bodies": 4096,
+     "step_and_snapshot_ms": 1.704,
+     "board_ms": 0.321
+    },
+    {
+     "bodies": 8192,
+     "step_and_snapshot_ms": 3.648,
+     "board_ms": 1.072
+    },
+    {
+     "bodies": 16384,
+     "step_and_snapshot_ms": 8.772,
+     "board_ms": 3.877
+    },
+    {
+     "bodies": 32768,
+     "step_and_snapshot_ms": 24.364,
+     "board_ms": 14.798
+    },
+    {
+     "bodies": 65536,
+     "step_and_snapshot_ms": 76.155,
+     "board_ms": 57.72
+    }
+   ],
+   "mbps": 1000,
+   "port": 1,
+   "frames": 520106,
+   "errors": 0
+  },
+  "watchdog_s": 2,
+  "checks": [
+   {
+    "name": "Cortex-A72 #0 runs",
+    "pass": true,
+    "detail": "ID 0x410FD083, heartbeat 24893396 to 24893467"
+   },
+   {
+    "name": "Cortex-A72 #1 runs",
+    "pass": true,
+    "detail": "ID 0x410FD083, heartbeat 10804 to 10821"
+   },
+   {
+    "name": "Cortex-R5F #0 runs",
+    "pass": true,
+    "detail": "ID 0x411FC153, heartbeat 180 to 185"
+   },
+   {
+    "name": "Cortex-R5F #1 runs",
+    "pass": true,
+    "detail": "ID 0x411FC153, heartbeat 786 to 815"
+   },
+   {
+    "name": "FPGA forces, coincident_64",
+    "pass": true,
+    "detail": "max error 1.88e-7 against FP64"
+   },
+   {
+    "name": "FPGA forces, mass_ratio_257",
+    "pass": true,
+    "detail": "max error 2.28e-7 against FP64"
+   },
+   {
+    "name": "FPGA forces, plummer_512",
+    "pass": true,
+    "detail": "max error 4.29e-7 against FP64"
+   },
+   {
+    "name": "FPGA forces, single",
+    "pass": true,
+    "detail": "max error 0.00e+0 against FP64"
+   },
+   {
+    "name": "FPGA forces, two_body",
+    "pass": true,
+    "detail": "max error 6.95e-8 against FP64"
+   },
+   {
+    "name": "FPGA forces, uniform_131",
+    "pass": true,
+    "detail": "max error 2.33e-7 against FP64"
+   },
+   {
+    "name": "FPGA forces, zero_mass_40",
+    "pass": true,
+    "detail": "max error 0.00e+0 against FP64"
+   },
+   {
+    "name": "kernel timing, 512 bodies",
+    "pass": true,
+    "detail": "0.021 ms, 6293 cycles (model 6401), step 0.0287 ms, 12.5 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 1024 bodies",
+    "pass": true,
+    "detail": "0.0391 ms, 11743 cycles (model 11521), step 0.0532 ms, 26.79 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 2048 bodies",
+    "pass": true,
+    "detail": "0.0741 ms, 22242 cycles (model 21761), step 0.1029 ms, 56.57 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 4096 bodies",
+    "pass": true,
+    "detail": "0.2555 ms, 76648 cycles (model 76170), step 0.3082 ms, 65.67 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 8192 bodies",
+    "pass": true,
+    "detail": "0.9457 ms, 283712 cycles (model 283292), step 1.0469 ms, 70.96 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 16384 bodies",
+    "pass": true,
+    "detail": "3.6357 ms, 1090699 cycles (model 1090752), step 3.8346 ms, 73.83 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 32768 bodies",
+    "pass": true,
+    "detail": "14.26 ms, 4278009 cycles (model 4278536), step 14.6796 ms, 75.3 G interactions/s"
+   },
+   {
+    "name": "kernel timing, 65536 bodies",
+    "pass": true,
+    "detail": "56.4237 ms, 16927101 cycles (model 16945560), step 57.3778 ms, 76.12 G interactions/s"
+   },
+   {
+    "name": "A72 #1 FP64 audit, 1024 bodies",
+    "pass": true,
+    "detail": "max 1.44e-6, RMS 3.14e-7 (FP32 emulation predicts 3.14e-7); NEON FP32 12.0 ms with RMS 2.96e-7, FP64 36.3 ms"
+   },
+   {
+    "name": "A72 #1 FP64 audit, 4096 bodies",
+    "pass": true,
+    "detail": "max 1.08e-6, RMS 2.70e-7 (FP32 emulation predicts 2.67e-7); NEON FP32 192.1 ms with RMS 8.59e-7, FP64 591.0 ms"
+   },
+   {
+    "name": "A72 #1 FP64 audit, 8192 bodies",
+    "pass": true,
+    "detail": "max 1.34e-6, RMS 3.02e-7 (FP32 emulation predicts 3.00e-7); NEON FP32 767.9 ms with RMS 2.58e-6, FP64 2363.6 ms"
+   },
+   {
+    "name": "board clock against host clock",
+    "pass": true,
+    "detail": "3132.5 ms on the board, 3132.8 ms on the host"
+   },
+   {
+    "name": "A72 #1 FP64 audit, 65536 bodies",
+    "pass": true,
+    "detail": "max 3.08e-6, RMS 4.51e-7 (FP32 emulation predicts 4.54e-7); NEON FP32 48795.0 ms with RMS 3.70e-5, FP64 151398.9 ms"
+   },
+   {
+    "name": "A72 #0 orbits against host FP64, 100 steps",
+    "pass": true,
+    "detail": "largest separation 2.28e-6 of the system radius"
+   },
+   {
+    "name": "energy after 1,000 steps",
+    "pass": true,
+    "detail": "energy drift 1.27e-4, momentum drift 9.93e-8"
+   },
+   {
+    "name": "R5F #1 diagnostics against host",
+    "pass": true,
+    "detail": "largest difference 0.00e+0, 1.906 ms at a nominal 600 MHz"
+   },
+   {
+    "name": "Ethernet link",
+    "pass": true,
+    "detail": "round trip 0.106 ms; step with full snapshot 0.519 ms at 1024, 1.704 ms at 4096, 3.648 ms at 8192, 8.772 ms at 16384, 24.364 ms at 32768, 76.155 ms at 65536; 520106 frames, 0 errors"
+   },
+   {
+    "name": "a tenth of packets lost",
+    "pass": true,
+    "detail": "72 requests repeated, 60 steps taken, results bit-identical"
+   },
+   {
+    "name": "malformed packets are ignored",
+    "pass": true,
+    "detail": "out-of-range, misaligned, truncated and random packets changed nothing"
+   },
+   {
+    "name": "non-finite input is refused",
+    "pass": true,
+    "detail": "invalid input"
+   },
+   {
+    "name": "too many bodies are refused",
+    "pass": true,
+    "detail": "invalid input"
+   },
+   {
+    "name": "zero softening is refused by the FPGA",
+    "pass": true,
+    "detail": "rejected by the kernel"
+   },
+   {
+    "name": "R5F #0 watchdog stops a stalled run",
+    "pass": true,
+    "detail": "after 2 s"
+   },
+   {
+    "name": "the board recovers after a trip",
+    "pass": true,
+    "detail": "next load succeeded"
+   }
+  ]
  }
 }

@@ -33,7 +33,8 @@ typedef volatile struct {
     uint32_t pipelines, kernels, mhz, nmax;     // what this image contains
     // 0x080: written by A72 #1
     uint32_t audit_done, audit_n; double audit_max, audit_rms, potential;
-    uint64_t ref_ticks, neon_ticks; double neon_rms; uint32_t pad2[2];
+    uint64_t ref_ticks, neon_ticks; double neon_rms;
+    uint32_t audit_targets, pad2;               // bodies audited; above 8,192 an evenly spaced sample
     uint32_t audit_req, pad3[3];                // 0x0C0: written by A72 #0
     // 0x0D0: written by R5F #0
     uint32_t trip, trips, longest_busy_cycles, led;

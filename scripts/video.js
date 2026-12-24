@@ -46,9 +46,9 @@ const clips = {
     await t.say('Up to 131,072 bodies on the GPU', '17 billion interactions every step, none approximated'); await t.choose('count', 131072); await sleep(3600);
     await t.say('Or run on the CPU', 'Barnes-Hut approximation, or an exact double-precision reference'); await t.choose('backend', 'tree'); await sleep(2000); await t.choose('backend', 'direct'); await sleep(1700);
   } },
-  vmk180: { scene: 'collision', n: 8192, skip: 0, board: true, async run(t) {
-    await t.say('Or on an AMD Versal VMK180', 'The FPGA computes gravity. Four Arm cores integrate, check and supervise', 'top'); await t.mark('#board'); await sleep(4600);
-    await t.say('Audit the FPGA', 'A second processor recomputes every force in double precision', 'top'); await t.click('#audit'); await t.until(`/RMS error/.test(document.getElementById('cores').textContent)`); await sleep(2600);
+  vmk180: { scene: 'collision', n: 16384, skip: 0, board: true, async run(t) {
+    await t.say('Or on an AMD Versal VMK180', '256 gravity pipelines in the FPGA. Four Arm cores integrate, check and supervise', 'top'); await t.mark('#board'); await sleep(4600);
+    await t.say('Audit the FPGA', 'A second processor recomputes a sample of forces in double precision', 'top'); await t.click('#audit'); await t.until(`/RMS error/.test(document.getElementById('cores').textContent)`); await sleep(2600);
   } },
   close: { scene: 'collision', n: 65536, skip: 900, bare: true, async run(t) { await t.title('COSMOS', 'github.com/FarnamAdelkhani/versal-cosmos'); await sleep(3600); } },
 };

@@ -4,115 +4,65 @@
   "synthesis_estimates": [
     {
       "pe": 4,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 24,
-      "DSP": 60,
-      "FF": 19653,
-      "LUT": 9777,
-      "URAM": 8
-    },
-    {
-      "pe": 8,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 36,
-      "DSP": 120,
-      "FF": 33806,
-      "LUT": 13494,
-      "URAM": 8
+      "target_mhz": 350,
+      "estimated_mhz": 455.4,
+      "BRAM_18K": 45,
+      "DSP": 31,
+      "FF": 20301,
+      "LUT": 18567,
+      "URAM": 30
     },
     {
       "pe": 16,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 60,
-      "DSP": 240,
-      "FF": 66310,
-      "LUT": 22163,
-      "URAM": 8
-    },
-    {
-      "pe": 16,
-      "inverse_cube": "sqrt+divide",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 12,
-      "DSP": 192,
-      "FF": 48608,
-      "LUT": 40135,
-      "URAM": 8
-    },
-    {
-      "pe": 32,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 108,
-      "DSP": 480,
-      "FF": 128536,
-      "LUT": 38011,
-      "URAM": 8
-    },
-    {
-      "pe": 64,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "estimated_mhz": 321.6,
-      "BRAM_18K": 204,
-      "DSP": 960,
-      "FF": 245856,
-      "LUT": 66783,
-      "URAM": 8
+      "target_mhz": 350,
+      "estimated_mhz": 455.4,
+      "BRAM_18K": 69,
+      "DSP": 115,
+      "FF": 59924,
+      "LUT": 51584,
+      "URAM": 30
     }
   ],
   "cosimulation": [
     {
       "pe": 4,
-      "inverse_cube": "table",
-      "target_mhz": 250,
+      "target_mhz": 350,
       "status": "Pass",
-      "max_latency_cycles": 6252,
-      "workload": "131 bodies"
+      "max_latency_cycles": 69385,
+      "workload": "512 bodies"
     },
     {
       "pe": 64,
-      "inverse_cube": "table",
-      "target_mhz": 250,
+      "target_mhz": 350,
       "status": "Pass",
-      "max_latency_cycles": 2213,
-      "workload": "131 bodies"
+      "max_latency_cycles": 6088,
+      "workload": "512 bodies"
     }
   ],
   "implementation_out_of_context": [
     {
       "pe": 16,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "setup_slack_ns": 0.399,
-      "hold_slack_ns": 0.003,
+      "target_mhz": 400,
+      "setup_slack_ns": 0.168,
+      "hold_slack_ns": 0.01,
       "timing_met": true,
-      "DSP": 240,
-      "LUT": 9610,
-      "FF": 34133,
-      "BRAM_18K": 60,
-      "URAM": 8
+      "DSP": 115,
+      "LUT": 37772,
+      "FF": 46913,
+      "BRAM_18K": 69,
+      "URAM": 30
     },
     {
       "pe": 64,
-      "inverse_cube": "table",
-      "target_mhz": 250,
-      "setup_slack_ns": 0.318,
-      "hold_slack_ns": 0.011,
+      "target_mhz": 350,
+      "setup_slack_ns": 0.059,
+      "hold_slack_ns": 0.01,
       "timing_met": true,
-      "DSP": 960,
-      "LUT": 31150,
-      "FF": 130005,
-      "BRAM_18K": 204,
-      "URAM": 8
+      "DSP": 451,
+      "LUT": 143827,
+      "FF": 175887,
+      "BRAM_18K": 165,
+      "URAM": 30
     }
   ]
 }

@@ -80,8 +80,10 @@ async function boardLoad(pos, vel) {
 }
 function boardAsk(now) {
   const b = board; if (!b?.next || b.busy || b.flying > (b.deep ? 1 : 0) || b.auditing || (S.paused && !S.single)) return;
-  const late = Math.min((now - (b.asked ?? now)) / 1000, 0.5), most = Math.floor((b.state.link === 'Ethernet' ? 16 : 250) / (S.stepMs || 5)); b.asked = now;
-  const want = S.single || Math.max(1, Math.min(most, Math.round(late * STEP_RATE * S.speed))); S.single = 0; boardStep(want);
+  const late = Math.min((now - (b.asked ?? now)) / 1000, 0.5), most = Math.max(1, Math.floor((b.state.link === 'Ethernet' ? 16 : 250) / (S.stepMs || 5))), rate = STEP_RATE * S.speed; b.asked = now;
+  b.owed = Math.min((b.owed ?? 1) + late * rate, Math.max(1, 0.1 * rate));                     // steps due by now; a slow board is not asked to catch up
+  const want = S.single || Math.min(most, Math.floor(b.owed)); if (want < 1) return;
+  b.owed = Math.max(0, b.owed - want); S.single = 0; boardStep(want);
 }
 async function boardStep(steps) {
   const b = board; b.flying = (b.flying ?? 0) + 1;
@@ -94,7 +96,7 @@ async function boardStep(steps) {
   } catch (e) { if (board === b) fail(`VMK180: ${e.message}`); } finally { b.flying--; }
   // Slower than the display: do not wait for the next frame, and let the board compute while it sends.
   b.deep = b.state.link === 'Ethernet' && b.state.image?.pipelines > 0 && b.gap > 12;   // older images keep only one snapshot
-  if (board === b && (b.deep || b.gap > 16)) while (b.flying < (b.deep ? 2 : 1) && !b.busy && !b.auditing && !S.paused) boardAsk(performance.now());
+  if (board === b && (b.deep || b.gap > 16)) for (let k = b.flying; k < (b.deep ? 2 : 1); k++) if (!S.paused) boardAsk(performance.now());
 }
 // Plays the snapshots like film: a clock that runs at the average step rate, about one snapshot behind the board,
 // so uneven arrivals do not show. Returns true when new positions were uploaded.
@@ -112,9 +114,9 @@ function boardShow() {
 function cores() {
   const s = board?.state, sci = x => x.toExponential(1); $('board').hidden = !s; if (!s) return;
   const T = s.telemetry, A = s.audit, rows = [
-    [s.image?.pipelines ? `FPGA, ${s.image.pipelines} pipelines` : 'FPGA fabric', board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per force pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(2)} G interactions/s` : 'force kernel ready'],
+    ['FPGA fabric', (s.image?.pipelines ? `${s.image.pipelines} pipelines, ` : '') + (board.kernelMs ? `${board.kernelMs.toFixed(3)} ms per pass, ${(gpu.n ** 2 / board.kernelMs / 1e6).toFixed(1)} G pairs/s` : 'ready')],
     ['Cortex-A72 #0', `orbit integration, step ${s.totalSteps.toLocaleString('en')}`],
-    ['Cortex-A72 #1', board.auditing ? 'FP64 audit running' : board.audit ? `FP64 audit, RMS error ${sci(A.rms)}, NEON ${(A.neonTicks / s.tickHz * 1e3).toFixed(1)} ms` : 'FP64 audit on request'],
+    ['Cortex-A72 #1', board.auditing ? 'FP64 audit running' : board.audit ? `audit of ${A.targets ? A.targets.toLocaleString('en') : 'all'} bodies, RMS error ${sci(A.rms)}, NEON ${(A.neonTicks / s.tickHz * 1e3).toFixed(0)} ms` : 'FP64 audit on request'],
     ['Cortex-R5F #0', `watchdog, ${s.watchdog.trips} ${s.watchdog.trips === 1 ? 'trip' : 'trips'}, longest run ${(s.watchdog.longestCycles / 6e5).toFixed(2)} ms`],
     ['Cortex-R5F #1', `kinetic ${T.kinetic.toPrecision(4)}, momentum ${sci(Math.hypot(...T.momentum))}`]];
   $('cores').replaceChildren(...rows.map(([k, v]) => { const p = document.createElement('p'), n = document.createElement('b'); n.textContent = k; p.append(n, v); return p; }));
@@ -206,7 +208,7 @@ function telemetry() {
     ['Frames', `${S.fps.toFixed(0)}/s`], ['Steps', `${S.rate.toFixed(0)}/s`], ['Bodies', gpu.n.toLocaleString('en')], ['Interactions', `${si(work * S.rate)}/s`],
     ['Physics', S.stepMs == null ? un : `${S.stepMs.toFixed(2)} ms/step`], ['Render', S.drawMs == null ? un : `${S.drawMs.toFixed(2)} ms`],
     ['Time', (S.steps * S.scene.dt).toFixed(2)], ['Energy drift', S.drift ? S.drift.energy.toExponential(1) : 'measuring'], ['Momentum drift', S.drift ? S.drift.momentum.toExponential(1) : 'measuring'],
-    ['Compute', LABEL[S.backend]], ['Device', board ? `VMK180 over ${board.state?.link ?? 'JTAG'}` : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass${board.state.temperature?.now > 0 ? `, ${board.state.temperature.now.toFixed(0)} °C` : ''}` : un]];
+    ['Compute', LABEL[S.backend]], ['Device', board ? `VMK180 over ${board.state?.link ?? 'JTAG'}` : cpu ? 'this CPU' : [info?.vendor, info?.architecture].filter(Boolean).join(' ') || un], ['FPGA', board?.kernelMs ? `${board.kernelMs.toFixed(3)} ms/pass${board.state.temperature?.now > 0 ? `, ${board.state.temperature.now.toFixed(0)} \u00b0C` : ''}` : un]];
   if (S.backend !== 'fpga') $('board').hidden = true;
   $('telemetry').replaceChildren(...T.map(([k, v]) => { const s = document.createElement('span'), b = document.createElement('b'); s.textContent = k; b.textContent = v; s.append(b); return s; }));
 }

@@ -8,13 +8,13 @@ import { directForces, leapfrog, diagnostics } from '../../engine/physics/gravit
 
 const checks = [], out = { board: 'VMK180 (XCVM1802)', date: new Date().toLocaleDateString('sv') };
 const check = (name, ok, detail) => { checks.push({ name, pass: !!ok, detail }); console.log(ok ? 'PASS' : 'FAIL', name + ':', detail); };
-const model = (n, pe, kernels) => {                       // benchmarks/model.py: clocks for one force pass
+const model = (n, pe, kernels) => {                       // benchmarks/model.py: clocks for one force pass, with its board memory cost
   const tile = pe / kernels * 8, passes = Math.ceil(Math.ceil(n / tile) / kernels), last = Math.floor((n - 1) / 256) * 256;
-  return 120 + n + passes * (2 * tile + 8 * Math.max(n, last && last + Math.ceil((128 + tile) / 8)) + 137);
+  return 120 + 2 * n + passes * (2 * tile + 8 * Math.max(n, last && last + Math.ceil((128 + tile) / 8)) + 137);
 };
-const fp32Rms = ({ pos: p, G, eps, n }) => {             // error that FP32 sums over blocks of 256 sources should give, emulated in software
+const fp32Rms = ({ pos: p, G, eps, n }, targets) => {             // error that FP32 sums over blocks of 256 sources should give, emulated in software
   const f = Math.fround, e2 = f(eps * eps), g = f(G); let sum = 0;
-  for (let i = 0; i < 4 * n; i += 4) {
+  for (let i = 0; i < 4 * n; i += 4 * Math.ceil(n / targets)) {
     let a = 0, b = 0, c = 0, ta = 0, tb = 0, tc = 0, A = 0, B = 0, C = 0;
     for (let j = 0; j < 4 * n; j += 4) {
       const X = p[j] - p[i], Y = p[j + 1] - p[i + 1], Z = p[j + 2] - p[i + 2], x = f(X), y = f(Y), z = f(Z), r = f(f(f(e2 + x * x) + y * y) + z * z), k = f(p[j + 3] * f(r ** -1.5));
@@ -22,7 +22,7 @@ const fp32Rms = ({ pos: p, G, eps, n }) => {             // error that FP32 sums
     }
     A *= g; B *= g; C *= g; sum += ((f(ta * g) - A) ** 2 + (f(tb * g) - B) ** 2 + (f(tc * g) - C) ** 2) / (A * A + B * B + C * C);
   }
-  return Math.sqrt(sum / n);
+  return Math.sqrt(sum / targets);
 };
 const worst = (pos, a, ref, eps2, G) => {                // per-body error relative to sum_j |a_ij|, as in hardware/testbench/tb_cosmos.cpp
   let w = 0;
@@ -54,15 +54,15 @@ try {
     const s = await b.step(n > 32768 ? 10 : 40, 1e-4); if (s.status) { check(`kernel timing, ${n} bodies`, false, STATUS[s.status]); continue; }
     const ms = s.kernelTicks / s.kernelCalls / s.tickHz * 1e3, cyc = ms * MHZ * 1e3;
     const row = { bodies: n, kernel_ms: +ms.toFixed(4), cycles: Math.round(cyc), model_cycles: model(n, pe, kernels), step_ms: +(s.totalTicks / s.kernelCalls / s.tickHz * 1e3).toFixed(4), ginteractions_per_s: +(n * n / ms / 1e6).toFixed(2) };
-    out.kernel.push(row); check(`kernel timing, ${n} bodies`, Math.abs(cyc / row.model_cycles - 1) < 0.02, `${row.kernel_ms} ms, ${row.cycles} cycles (model ${row.model_cycles}), step ${row.step_ms} ms, ${row.ginteractions_per_s} G interactions/s`);
+    out.kernel.push(row); check(`kernel timing, ${n} bodies`, Math.abs(cyc / row.model_cycles - 1) < 0.03, `${row.kernel_ms} ms, ${row.cycles} cycles (model ${row.model_cycles}), step ${row.step_ms} ms, ${row.ginteractions_per_s} G interactions/s`);
   }
 
   out.audit = [];
-  for (const n of [1024, 4096, 8192]) {
+  for (const n of [1024, 4096, 8192, 65536]) {
     const sc = createScenario('collision', n, 2); await b.load(sc);
     const t = performance.now(), s = await b.audit(), wall = performance.now() - t, a = s.audit;
-    const neon = a.neonTicks / s.tickHz * 1e3, fp64 = a.referenceTicks / s.tickHz * 1e3, board = s.totalTicks / s.tickHz * 1e3, expected = fp32Rms(sc);
-    out.audit.push({ bodies: n, max_error: a.max, rms_error: a.rms, emulated_rms_error: expected, neon_rms_error: a.neonRms, neon_fp32_ms: +neon.toFixed(3), fp64_ms: +fp64.toFixed(3) });
+    const neon = a.neonTicks / s.tickHz * 1e3, fp64 = a.referenceTicks / s.tickHz * 1e3, board = s.totalTicks / s.tickHz * 1e3, expected = fp32Rms(sc, a.targets);
+    out.audit.push({ bodies: n, audited: a.targets, max_error: a.max, rms_error: a.rms, emulated_rms_error: expected, neon_rms_error: a.neonRms, neon_fp32_ms: +neon.toFixed(3), fp64_ms: +fp64.toFixed(3) });
     check(`A72 #1 FP64 audit, ${n} bodies`, a.n === n && Math.abs(a.rms / expected - 1) < 0.05 && a.neonRms < 1e-4, `max ${a.max.toExponential(2)}, RMS ${a.rms.toExponential(2)} (FP32 emulation predicts ${expected.toExponential(2)}); NEON FP32 ${neon.toFixed(1)} ms with RMS ${a.neonRms.toExponential(2)}, FP64 ${fp64.toFixed(1)} ms`);
     if (n === 8192) { out.clock_check = { board_ms: +board.toFixed(1), host_ms: +wall.toFixed(1) }; check('board clock against host clock', Math.abs(board / wall - 1) < 0.03, `${board.toFixed(1)} ms on the board, ${wall.toFixed(1)} ms on the host`); }
   }

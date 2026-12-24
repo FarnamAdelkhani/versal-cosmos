@@ -8,7 +8,7 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 - `npm test` runs physics tests; `npm run test:browser` runs WebGPU and UI tests in installed Chrome or Edge
 - `npm run bench`, `npm run gallery` regenerate measurements and images; `npm run video` records the README tour (needs ffmpeg and an idle board)
 - CMake and CTest build the kernel natively. On Windows without a compiler, use the g++, CMake and Ninja bundled under `<AMD>\2026.2\tps`
-- `hardware/board/board.ps1` builds and loads the VMK180 image; `node hardware/board/validate.js 16` tests the loaded board (add `ethernet` or `jtag` to force a link); `npm run board` serves the app with the board attached
+- `hardware/board/board.ps1` builds and loads the VMK180 image; `node hardware/board/validate.js` tests the loaded board (add `ethernet` or `jtag` to force a link); `npm run board` serves the app with the board attached
 - `hardware/scripts/hls.ps1` runs HLS. `hardware/scripts/collect.py` copies report numbers into `hardware/results.json`
 
 ## Rules
@@ -26,8 +26,10 @@ Browser N-body simulator plus an HLS gravity kernel for the AMD Versal VMK180 (X
 - Sum forces in blocks in FP32. A single running total drifts visibly beside a dominant attractor.
 - Shared memory offsets are written twice: `hardware/board/sw/shared.h` and `scripts/board.js`. Change both. The same goes for the Ethernet packets in `sw/net.h` and `scripts/ethernet.js`.
 - Consume benchmark results on the bare-metal cores. The compiler once deleted the NEON timing loop because nothing read its output.
+- `body_t` and `accel_t` need their 16-byte alignment, or HLS stops forming bursts.
+- The cycle model exists twice: `benchmarks/model.py` and `hardware/board/validate.js`.
 - `COSMOS_LANES` must be at least the FP32 accumulate latency, because the dependence pragma promises it.
 
 ## State
 
-See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The next milestone is computing while a snapshot is being sent.
+See `CHANGELOG.md` for what exists and `docs/roadmap.md` for what is next. The full design is 256 pipelines (`-PE 256`): four kernels of 64 synthesized for 350 MHz and run at 300. It nearly fills the chip, so a small kernel change can break timing. Check timing before loading.

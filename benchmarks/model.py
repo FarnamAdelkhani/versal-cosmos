@@ -12,18 +12,19 @@ BLOCK = 256   # sources per partial sum
 SETTLE = 128  # clocks before a finished block may be folded into the totals
 START = 120   # memory latency and control, once per call
 TILE = 137    # pipeline depths, write latency and control, once per tile
+DDR = 1       # extra clocks per body on the board, where kernels share DDR4; fitted to one VMK180 run with 256 pipelines
 
 
-def cycles(n, pe, kernels=1):
+def cycles(n, pe, kernels=1, board=False):
     tile = pe // kernels * LANES
     passes = math.ceil(math.ceil(n / tile) / kernels)
     last = (n - 1) // BLOCK * BLOCK
     sources = max(n, last + math.ceil((SETTLE + tile) / LANES)) if last else n
-    return START + n + passes * (2 * tile + LANES * sources + TILE)
+    return START + n * (1 + DDR * board) + passes * (2 * tile + LANES * sources + TILE)
 
 
 def rate(n, pe, mhz, kernels=1):
-    return mhz * 1e6 / cycles(n, pe, kernels)
+    return mhz * 1e6 / cycles(n, pe, kernels, board=True)
 
 
 if __name__ == "__main__":

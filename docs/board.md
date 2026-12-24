@@ -7,7 +7,7 @@ flowchart LR
   PC[Host: scripts/board.js] <-- "Ethernet" --> A1
   PC <-. "JTAG fallback" .-> M[(Shared DDR4)]
   M <--> A0["Cortex-A72 #0<br>orbits, kernel control, serial log"]
-  A0 -- "start, wait" --> K["FPGA force kernel<br>250 MHz"]
+  A0 -- "start, wait" --> K["4 FPGA force kernels<br>256 pipelines, 300 MHz"]
   K <-- "network on chip" --> D[(DDR4 bodies)]
   A0 <--> D
   M <--> A1["Cortex-A72 #1<br>Ethernet, FP64 audit, NEON timing"]
@@ -17,8 +17,8 @@ flowchart LR
 
 | Processor | Job |
 |---|---|
-| Cortex-A72 #0 | Takes host commands, integrates orbits and runs the kernel |
-| Cortex-A72 #1 | Runs the Ethernet link. On request, recomputes every force in FP64, reports the kernel's error, and times the same loop in NEON FP32 |
+| Cortex-A72 #0 | Takes host commands, integrates orbits and runs the kernels |
+| Cortex-A72 #1 | Runs the Ethernet link. On request, recomputes forces in FP64, reports the kernels' error, and times the same loop in NEON FP32. Above 8,192 bodies it checks an even sample of the targets |
 | Cortex-R5F #0 | Stops a kernel run that lasts over two seconds, and blinks one LED per core while that core is making progress |
 | Cortex-R5F #1 | Computes mass, momentum, angular momentum, kinetic energy and center of mass in FP64 after each command |
 | Fabric | Computes all accelerations |
@@ -28,13 +28,15 @@ flowchart LR
 You need a VMK180 connected over USB, Vitis and Vivado 2026.2, Python and Node.js. The board design starts from AMD's UG1305 example, which the script downloads and checks.
 
 ```powershell
-.\hardware\scripts\hls.ps1 -PE 16 -Flow csynth,impl    # kernel IP
-.\hardware\board\board.ps1 hardware -PE 16             # FPGA image
-.\hardware\board\board.ps1 software -PE 16             # four processor programs and boot image
-.\hardware\board\board.ps1 load -PE 16                 # reset the board and load over JTAG
-node hardware\board\validate.js 16                     # test everything on the board
-npm run board                                          # start the app with the board attached
+.\hardware\scripts\hls.ps1 -PE 64 -MHz 350 -Flow csynth,impl   # kernel IP
+.\hardware\board\board.ps1 hardware -PE 256             # FPGA image: four kernels at 300 MHz
+.\hardware\board\board.ps1 software -PE 256             # four processor programs and boot image
+.\hardware\board\board.ps1 load -PE 256                 # reset the board and load over JTAG
+node hardware\board\validate.js                         # test everything on the board
+npm run board                                           # start the app with the board attached
 ```
+
+The full image took about five hours to build here, with another build running beside it, and its Vivado process peaked at about 19 GB of memory. For a quicker first try, use `-PE 16` in every step and leave out `-MHz 350`. That is one kernel at 250 MHz.
 
 In the app, choose **VMK180 FPGA** under Compute. **Audit forces** asks the second A72 to check the kernel's current output.
 
@@ -54,51 +56,57 @@ The second A72 runs a small driver for the board's own Ethernet controller, with
 
 ## Measured results
 
-One VMK180, December 2026. Kernel time for one full force calculation at 250 MHz. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
+One VMK180, December 2026. Kernel time for one full force calculation. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 0.1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
 
-| Bodies | 16 pipelines | 64 pipelines | Interactions, 64 pipelines | One A72 core, NEON FP32 |
-|---:|---:|---:|---:|---:|
-| 1,024 | 0.320 ms | 0.125 ms | 8.4 G/s | 12.0 ms |
-| 2,048 | 1.163 ms | 0.380 ms | 11.1 G/s | |
-| 4,096 | 4.422 ms | 1.282 ms | 13.1 G/s | 192.0 ms |
-| 8,192 | 17.23 ms | 4.662 ms | 14.4 G/s | 766.8 ms |
-| 16,384 | 68.02 ms | 17.71 ms | 15.2 G/s | |
+| Bodies | First version, 64 at 250 MHz | Now, 256 at 300 MHz | Pairs per second | Whole step on the board | One A72 core, NEON FP32 |
+|---:|---:|---:|---:|---:|---:|
+| 1,024 | 0.125 ms | 0.039 ms | 26.8 G | 0.053 ms | 12.0 ms |
+| 2,048 | 0.380 ms | 0.074 ms | 56.6 G | 0.103 ms | |
+| 4,096 | 1.282 ms | 0.256 ms | 65.7 G | 0.308 ms | 192.1 ms |
+| 8,192 | 4.662 ms | 0.946 ms | 71.0 G | 1.047 ms | 767.9 ms |
+| 16,384 | 17.71 ms | 3.636 ms | 73.8 G | 3.835 ms | |
+| 32,768 | | 14.26 ms | 75.3 G | 14.68 ms | |
+| 65,536 | | 56.42 ms | 76.1 G | 57.38 ms | |
 
-- **Checks:** All 32 checks pass with 16 pipelines. With 64, 30 pass: the two misses are cycle-model predictions, 5.5% and 2.8% low at 512 and 1,024 bodies.
-- **Timing:** both complete designs meet 250 MHz. Setup and hold slack are 0.282 and 0.010 ns with 16 pipelines, 0.367 and 0.012 ns with 64.
-- **Size, including the AMD base design:** 240 DSP58, 32 block RAM and 16,455 LUT with 16 pipelines (after routing); 960 DSP58, 104 block RAM and 37,917 LUT with 64 (after placement). Both use 8 UltraRAM.
-- **Forces:** all seven golden vectors match FP64 within the simulation tolerance; the largest error is 6.5e-7.
-- **Audit at 8,192 bodies:** 1.07e-5 RMS relative to each body's own acceleration, the same as software emulation of FP32 accumulation.
-- **Orbits:** after 1,000 steps at 1,024 bodies, energy drift is 1.3e-4 and momentum drift 7e-7.
-- **Overhead:** integration on the A72 adds under 3% per step from 4,096 bodies up with 16 pipelines, and 3% to 9% with 64.
-- **Watchdog:** stops a stalled run after 2.00 s, and the next command works.
-- **In the app, 64 pipelines over Ethernet:** about 120 steps per second up to 4,096 bodies, 110 at 8,192 and 37 at 16,384, all at 60 frames per second. Over JTAG, 16,384 bodies update less than twice a second.
+- **Checks:** all 35 pass.
+- **Timing:** the complete design meets 300 MHz with 0.024 ns of setup slack and 0.009 ns of hold slack. All 1,078,658 nets are routed.
+- **Size, including the AMD base design, after routing:** 1,804 DSP58 (92%), 102,350 slices (91%), 579,744 LUTs (64%), 702,506 registers (39%), 332 block RAMs (34%) and 120 UltraRAMs (26%).
+- **Forces:** all seven golden vectors match FP64 within the simulation tolerance; the largest error is 4.3e-7.
+- **Audit:** 3.1e-7, 2.7e-7 and 3.0e-7 RMS at 1,024, 4,096 and 8,192 bodies, relative to each body's own acceleration, and 4.5e-7 on a sample of 1,024 targets at 65,536. Software emulation of the same sums predicts each to within 1.1%.
+- **Orbits:** after 1,000 steps at 1,024 bodies, energy drift is 1.3e-4 and momentum drift 1e-7.
+- **Overhead:** integration on the A72 adds 5% per step at 16,384 bodies and 2% at 65,536.
+- **Watchdog:** stops a stalled run after 2 s, and the next command works.
+- **Temperature:** the on-chip sensor read 43 °C idle and at most 57 °C during the tests.
+- **In the app, over Ethernet:** 120 steps per second up to 16,384 bodies, 63 at 32,768 and 17 at 65,536, all at 60 frames per second. JTAG is far slower.
 
 The NEON figure is one A72 core running a straightforward vector loop, not a tuned library.
 
 ### Ethernet
 
-Measured on the PC with 64 pipelines, median of 100 single steps. Each returns every position and velocity.
+Measured on the PC, median of single steps. Each returns every position and velocity.
 
 | Bodies | Step on the board | Step and full snapshot at the PC |
 |---:|---:|---:|
-| 1,024 | 0.16 ms | 0.56 ms |
-| 4,096 | 1.40 ms | 2.70 ms |
-| 8,192 | 4.90 ms | 7.43 ms |
-| 16,384 | 18.18 ms | 23.04 ms |
+| 1,024 | 0.06 ms | 0.52 ms |
+| 4,096 | 0.32 ms | 1.70 ms |
+| 8,192 | 1.07 ms | 3.65 ms |
+| 16,384 | 3.88 ms | 8.77 ms |
+| 32,768 | 14.80 ms | 24.36 ms |
+| 65,536 | 57.72 ms | 76.16 ms |
 
-A small request and its answer take 0.09 ms. Bulk reads reach 108 MB/s, close to the limit of gigabit Ethernet. The checks also drop a tenth of all packets on purpose and get bit-identical results, and send malformed packets that must change nothing.
+From 16,384 bodies up, the app asks for the next step while a snapshot is still on its way, and the board computes while it sends. One step then costs whichever of the two takes longer, not both.
+
+A small request and its answer take 0.11 ms. Bulk reads reach 108 MB/s, close to the limit of gigabit Ethernet. The checks also drop a tenth of all packets on purpose and get bit-identical results, and send malformed packets that must change nothing.
 
 ## How it fits together
 
 The host writes a command to a small shared block in DDR4 at `0x40000000`, with its sequence number last. The layout is defined once in [`shared.h`](../hardware/board/sw/shared.h) and mirrored in [`board.js`](../scripts/board.js). This region is uncached on every core, so no cache maintenance is needed between processors. The A72 keeps its working copy of the bodies in cached memory and flushes it around each kernel run.
 
-The page asks for a batch of steps, waits, and eases between the snapshots that come back.
+The board keeps two copies of the bodies for sending. It fills one while the other goes out, so a snapshot never changes halfway. The page plays the snapshots back on a steady clock, a few behind the newest, so motion stays even when they arrive unevenly.
 
 ## Limits
 
-- **The board does not compute while it sends.** At 16,384 bodies that costs about 5 ms per snapshot.
 - **The Ethernet link has no login or encryption.** Anything on the same cable can control the simulation, so connect the board directly to the PC rather than to a shared network.
 - **Only gigabit links are used**, and only the first port has been tested.
-- **A watchdog stop needs a reload** if the kernel itself has hung, because the image has no separate kernel reset.
+- **A watchdog stop needs a reload** if a kernel itself has hung, because the image has no separate kernel reset.
 - **Memory contents are not protected** between cores. This is a demonstrator, not a safety design.

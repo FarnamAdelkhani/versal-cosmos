@@ -15,9 +15,9 @@ static void temperature(void) {
 }
 static void beat(void) { temperature(); S->core[CORE_A72_1].beat++; S->core[CORE_A72_1].id = midr(); S->core[CORE_A72_1].alive = MAGIC; }
 
-static void reference(uint32_t n, double eps2, double g, double *worst, double *rms, double *neon_rms, double *potential) {
+static void reference(uint32_t n, uint32_t stride, double eps2, double g, double *worst, double *rms, double *neon_rms, double *potential) {
     double w = 0, sum = 0, nsum = 0, pot = 0;
-    for (uint32_t i = 0; i < n; ++i) {
+    for (uint32_t i = 0; i < n; i += stride) {
         double ax = 0, ay = 0, az = 0, phi = 0;
         for (uint32_t j = 0; j < n; ++j) {
             const double dx = (double)pos[j].x - pos[i].x, dy = (double)pos[j].y - pos[i].y, dz = (double)pos[j].z - pos[i].z;
@@ -32,14 +32,15 @@ static void reference(uint32_t n, double eps2, double g, double *worst, double *
         sum += e2;
         const double nx = out[i].x - ax, ny = out[i].y - ay, nz = out[i].z - az;
         if (m2 > 0) nsum += (nx * nx + ny * ny + nz * nz) / m2;
-        if ((i & 63) == 0) { beat(); net_poll(); }
+        if (n > 8192 || (i & 63) == 0) { beat(); net_poll(); }
     }
-    *worst = __builtin_sqrt(w); *rms = __builtin_sqrt(sum / n); *neon_rms = __builtin_sqrt(nsum / n); *potential = pot;
+    const double m = (n + stride - 1) / stride;
+    *worst = __builtin_sqrt(w); *rms = __builtin_sqrt(sum / m); *neon_rms = __builtin_sqrt(nsum / m); *potential = pot * n / m;
 }
 
-static void neon_forces(uint32_t n, float eps2, float g) {        // four sources at a time, two Newton steps
+static void neon_forces(uint32_t n, uint32_t stride, float eps2, float g) {        // four sources at a time, two Newton steps
     const float32x4_t e = vdupq_n_f32(eps2);
-    for (uint32_t i = 0; i < n; ++i) {
+    for (uint32_t i = 0; i < n; i += stride) {
         const float32x4_t xi = vdupq_n_f32(px[i]), yi = vdupq_n_f32(py[i]), zi = vdupq_n_f32(pz[i]);
         float32x4_t ax = vdupq_n_f32(0), ay = ax, az = ax;
         for (uint32_t j = 0; j < n; j += 4) {                     // arrays are padded with zero mass
@@ -52,7 +53,7 @@ static void neon_forces(uint32_t n, float eps2, float g) {        // four source
             ax = vfmaq_f32(ax, dx, s); ay = vfmaq_f32(ay, dy, s); az = vfmaq_f32(az, dz, s);
         }
         out[i].x = g * vaddvq_f32(ax); out[i].y = g * vaddvq_f32(ay); out[i].z = g * vaddvq_f32(az);
-        if ((i & 255) == 0) { beat(); net_poll(); }
+        if (n > 8192 || (i & 255) == 0) { beat(); net_poll(); }
     }
 }
 
@@ -67,17 +68,17 @@ int main(void) {
         if (r == seen) continue;
         seen = r;
         barrier();
-        const uint32_t n = S->bodies;
+        const uint32_t n = S->bodies, stride = n > 8192 ? (uint32_t)(((uint64_t)n * n + (1u << 26) - 1) >> 26) : 1;   // about 3 s at any size
         memcpy(pos, (const void *)(uintptr_t)(HOST_POS + BANK * S->front), sizeof(vec4) * n);
         memcpy(acc, (const void *)(uintptr_t)HOST_ACC, sizeof(vec4) * n);
         for (uint32_t i = 0; i < ((n + 3) & ~3u); ++i) { const int in = i < n; px[i] = in ? pos[i].x : 0; py[i] = in ? pos[i].y : 0; pz[i] = in ? pos[i].z : 0; pm[i] = in ? pos[i].w : 0; }
         uint64_t t = ticks();
-        neon_forces(n, S->eps2, S->g);
-        S->neon_ticks = ticks() - t;
+        neon_forces(n, stride, S->eps2, S->g);
+        S->neon_ticks = (ticks() - t) * stride;           // time for all bodies
         double worst, rms, neon_rms, potential;
         t = ticks();
-        reference(n, S->eps2, S->g, &worst, &rms, &neon_rms, &potential);
-        S->ref_ticks = ticks() - t;
+        reference(n, stride, S->eps2, S->g, &worst, &rms, &neon_rms, &potential);
+        S->ref_ticks = (ticks() - t) * stride; S->audit_targets = (n + stride - 1) / stride;
         S->audit_max = worst; S->audit_rms = rms; S->neon_rms = neon_rms; S->potential = potential; S->audit_n = n;
         barrier();
         S->audit_done = r;
