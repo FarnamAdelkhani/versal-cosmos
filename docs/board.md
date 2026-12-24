@@ -58,7 +58,7 @@ The second A72 runs a small driver for the board's own Ethernet controller, with
 
 One VMK180, December 2026. Kernel time for one full force calculation. Times come from the board's 100 MHz system counter, which agreed with the host clock to within 0.1% over three seconds. Data: [`results.json`](../hardware/board/results.json).
 
-| Bodies | First version, 64 at 250 MHz | Now, 256 at 300 MHz | Pairs per second | Whole step on the board | One A72 core, NEON FP32 |
+| Bodies | Before, 64 at 250 MHz | Now, 256 at 300 MHz | Pairs per second | Whole step on the board | One A72 core, NEON FP32 |
 |---:|---:|---:|---:|---:|---:|
 | 1,024 | 0.125 ms | 0.039 ms | 26.8 G | 0.053 ms | 12.0 ms |
 | 2,048 | 0.380 ms | 0.074 ms | 56.6 G | 0.103 ms | |

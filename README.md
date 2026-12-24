@@ -138,20 +138,38 @@ The complete design, including AMD's base design:
 - **The board checks itself.** On request, a Cortex-A72 recomputes the FPGA's forces in double precision and reports the error.
 - **It is safe to try.** The image loads over JTAG and never touches flash, so a power cycle brings back whatever was there before.
 
+### How it got here
+
+The board went from its first 16 pipelines to a nearly full chip in two days, 22 and 23 December 2026. Each stage removed whatever was slowing down the one before. All figures are for 16,384 stars, measured on the board:
+
+| Stage | FPGA design | DSP blocks used | One gravity pass | Pairs per second | Live in the app |
+|---|---|---:|---:|---:|---|
+| **1. First light** | 16 pipelines, 250 MHz | 12% | 68.0 ms | 4.0 G | not recorded |
+| **2. More pipelines** | 64 pipelines, 250 MHz | 49% | 17.7 ms | 15.2 G | under 2 updates a second |
+| **3. Ethernet** | unchanged | 49% | 17.7 ms | 15.2 G | 37 steps a second |
+| **4. Filling the chip** | 256 pipelines, 300 MHz | 92% | 3.6 ms | 73.8 G | 120 steps a second |
+
+1. **First light.** The gravity kernel and all four Arm cores ran on the board, linked to the PC by the JTAG debug cable. **The limit was computing.**
+2. **More pipelines.** Four times as many pipelines made gravity 3.8 times faster. The picture still updated less than twice a second, because JTAG took far longer to deliver each snapshot than the board took to compute it. **The limit was the cable.**
+3. **Ethernet.** One Cortex-A72 became a network driver, and the same FPGA design went from a slideshow to 37 steps a second. Two limits were left: the board waited for each snapshot to leave before computing the next, and at 15 DSP blocks per pipeline the chip had room for only about twice as many.
+4. **Filling the chip.** A new kernel needs 7 DSP blocks per pipeline, so four times as many fit. The board now computes while it sends. Summing in blocks also cut the force error at 8,192 stars from 1.1e-5 to 3.0e-7, and the largest system grew from 16,384 stars to 65,536.
+
+From first light to now, one gravity pass is **18.7 times faster**. The next limits are the chip itself, which is close to full, and the network, which needs about 10 ms to send 32,768 stars. [What comes next](docs/roadmap.md).
+
 ### Measured speed
 
-Time for one full force calculation, measured on the board. The first version had 64 pipelines at 250 MHz.
+Time for one full force calculation, measured on the board. The 16- and 64-pipeline designs ran at 250 MHz and held up to 16,384 bodies.
 
-| Bodies | First version | Now, 256 pipelines | Pairs per second | One A72 core, NEON FP32 |
-|---:|---:|---:|---:|---:|
-| 1,024 | 0.125 ms | 0.039 ms | 26.8 G | 12.0 ms |
-| 4,096 | 1.282 ms | 0.256 ms | 65.7 G | 192.1 ms |
-| 8,192 | 4.662 ms | 0.946 ms | 71.0 G | 767.9 ms |
-| 16,384 | 17.71 ms | 3.636 ms | 73.8 G | |
-| 32,768 | | 14.26 ms | 75.3 G | |
-| 65,536 | | 56.42 ms | 76.1 G | |
+| Bodies | 16 pipelines | 64 pipelines | **256 pipelines** | Pairs per second, 256 | One A72 core, NEON FP32 |
+|---:|---:|---:|---:|---:|---:|
+| 1,024 | 0.320 ms | 0.126 ms | **0.039 ms** | 26.8 G | 12.0 ms |
+| 4,096 | 4.421 ms | 1.282 ms | **0.256 ms** | 65.7 G | 192.1 ms |
+| 8,192 | 17.23 ms | 4.663 ms | **0.946 ms** | 71.0 G | 767.9 ms |
+| 16,384 | 68.02 ms | 17.71 ms | **3.636 ms** | 73.8 G | |
+| 32,768 | | | **14.26 ms** | 75.3 G | |
+| 65,536 | | | **56.42 ms** | 76.1 G | |
 
-It is about 4.9 times faster than the first version from 8,192 bodies up, and its forces are more accurate: 3.0e-7 RMS error at 8,192 bodies, down from 1.1e-5. All 35 [on-board checks](hardware/board/validate.js) pass.
+All 35 [on-board checks](hardware/board/validate.js) pass.
 
 Over a direct Ethernet cable, the app shows the full 120 steps a second up to 16,384 bodies, 63 at 32,768 and 17 at 65,536, always at 60 frames a second. Without the cable it falls back to JTAG, which is far slower.
 
