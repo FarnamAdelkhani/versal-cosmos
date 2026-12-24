@@ -76,7 +76,7 @@ One VMK180, December 2026. Kernel time for one full force calculation. Times com
 - **Orbits:** after 1,000 steps at 1,024 bodies, energy drift is 1.3e-4 and momentum drift 1e-7.
 - **Overhead:** integration on the A72 adds 5% per step at 16,384 bodies and 2% at 65,536.
 - **Watchdog:** stops a stalled run after 2 s, and the next command works.
-- **Temperature:** the on-chip sensor read 43 °C idle and at most 57 °C during the tests.
+- **Temperature:** the on-chip sensor read 43 °C idle and at most 60 °C under full load.
 - **In the app, over Ethernet:** 120 steps per second up to 16,384 bodies, 63 at 32,768 and 17 at 65,536, all at 60 frames per second. JTAG is far slower.
 
 The NEON figure is one A72 core running a straightforward vector loop, not a tuned library.

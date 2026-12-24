@@ -131,7 +131,7 @@ The complete design, including AMD's base design:
 - **A 300 MHz circuit beats a 1.4 GHz processor by 812 times.** That is the fabric against one Cortex-A72 running a vector loop at 8,192 bodies.
 - **It keeps up with a big GPU on small systems.** Up to 4,096 bodies it computes forces faster than this project's WebGPU code does on an RTX 4080 SUPER. At 8,192 they tie, and beyond that the GPU wins.
 - **Every DSP block does floating-point math.** All 1,804 run in the hardened single-precision mode that Versal added.
-- **It stays cool.** The hottest on-chip reading during the tests was 57 °C.
+- **It stays cool.** The hottest on-chip reading so far is 60 °C, at full load.
 - **Everything the four cores run fits in 184 KB.** Each Cortex-R5F program is under 6 KB.
 - **Memory is barely needed.** At 16,384 bodies and 120 steps a second, the kernels move only 157 MB/s.
 - **Lost packets change nothing.** With a tenth of all packets dropped on purpose, the results are identical to the last bit.
