@@ -36,10 +36,11 @@ for (const loss of [0, 0.15]) test(`commands run once and data arrives intact wi
     let s; for (let i = 0; i < 10; i++) s = await b.step(3, 0.01);
     assert.equal(s.totalSteps, 30); assert.equal(f.runs(), 11); assert.equal(s.link, 'Ethernet');
     assert.deepEqual(await b.positions(), pos.map(x => x + 30)); assert.deepEqual(await b.velocities(), vel); assert.deepEqual(new Float32Array(await b.read(POS, 16 * n)), pos.map(x => x + 30));
+    if (!loss) assert.equal(b.resent, 0);              // one snapshot at a time fits any receive buffer; five at once may not on Linux, and are then repeated
     const five = await Promise.all([1, 2, 3, 4, 5].map(k => b.step(k, 0.01)));      // overlapping requests keep their order and their own snapshots
     let sum = 30; five.forEach((s, k) => { sum += k + 1; assert.equal(s.totalSteps, sum); assert.deepEqual(s.snapshot.pos, pos.map(x => x + sum)); assert.deepEqual(s.snapshot.vel, vel); });
     const late = b.step(1, 0.01), again = b.load({ pos: vel, vel: pos, G: 1, eps: 0.1 }); await late; await again; assert.deepEqual(await b.positions(), vel);
-    if (loss) assert.ok(b.resent > 0); else assert.equal(b.resent, 0);
+    if (loss) assert.ok(b.resent > 0);
   } finally { await b.close(); f.close(); }
 });
 test('a missing board is reported, not waited for', async () => { assert.equal(await EthernetBoard.find(200), null); });

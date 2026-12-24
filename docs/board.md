@@ -52,7 +52,7 @@ ping 169.254.77.180
 
 `npm run board` prints which link it found, and uses JTAG when the board does not answer over Ethernet. Set `COSMOS_BOARD` if you build the programs with another address (`NET_IP` in [`net.h`](../hardware/board/sw/net.h)).
 
-The second A72 runs a small driver for the board's own Ethernet controller, with no network library. It answers ARP and ping, and gives the PC the same memory access and commands as JTAG through UDP packets. Snapshots go from DDR4 to the cable without passing through a processor. The PC repeats any request that is not answered, and the board never runs a repeated command twice.
+The second A72 runs a small driver for the board's own Ethernet controller, with no network library. It answers ARP and ping, and gives the PC the same memory access and commands as JTAG through UDP packets. Snapshots go from DDR4 to the cable without passing through a processor. The PC repeats any request that is not answered, and the board never runs a repeated command twice. Linux caps receive buffers at about 200 KB by default, smaller than one snapshot of 16,384 bodies, so expect repeats there unless you raise `net.core.rmem_max` to 8 MB. The board link itself has only been tested on Windows.
 
 ## Measured results
 

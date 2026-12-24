@@ -13,7 +13,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm test
+      - name: npm test
+        run: |
+          set -o pipefail
+          npm test | tee test.log || { echo "::error::$(grep -E 'not ok|error:|expected:|actual:|location:|✖' test.log | head -20 | tr '\n' ' ')"; exit 1; }
+          rm test.log
       - name: Generated table is current
         run: python3 scripts/gen_table.py && git diff --exit-code
   kernel:
